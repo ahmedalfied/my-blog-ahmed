@@ -1,0 +1,13 @@
+node_modules/
+data.db
+data.db-shm
+data.db-wal
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+_c.json
+_fix_i18n.js
+_fix_q.js

@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="مدونة إلكترونية متاحة تدعم المقالات والصور والفيديو والروابط والملفات والشروحات.">
+  <meta name="color-scheme" content="dark light">
+  <title>مدونتي الإلكترونية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipLink">تخطي إلى المحتوى الرئيسي</a>
+
+  <div class="welcome-hero" role="region" aria-label="رسالة ترحيبية" data-i18n-aria-label="welcomeRegion">
+    <div class="container welcome-hero-inner">
+      <p class="welcome-badge" aria-hidden="true">
+        <span class="welcome-badge-line"></span>
+        <span class="welcome-badge-text" data-i18n="badge">مساحتك الرقمية</span>
+        <span class="welcome-badge-line"></span>
+      </p>
+      <p class="welcome-message" id="welcome-message">
+        <span class="welcome-icon" aria-hidden="true">✦</span>
+        <span class="welcome-title" data-i18n="welcomeTitle">أهلاً وسهلاً بك في مدونتي الإلكترونية</span>
+        <span class="welcome-icon" aria-hidden="true">✦</span>
+      </p>
+      <p class="welcome-sub" data-i18n="welcomeSub">يسعدنا زيارتك، ونتمنى لك وقتاً مفيداً وممتعاً.</p>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <p class="site-kicker" data-i18n="kicker">مساحتك الخاصة للمعرفة والمشاركة</p>
+        <h1 class="site-title">
+          <a href="#home" class="site-title-link">
+            <span class="brand-mark" aria-hidden="true">◈</span>
+            <span data-i18n="siteName">مدونتي الإلكترونية</span>
+          </a>
+        </h1>
+        <p class="site-tagline" data-i18n="tagline">مقالات، صور، فيديو، روابط، ملفات، وشروحات في مكان واحد.</p>
+      </div>
+      <nav class="main-nav" aria-label="التنقل الرئيسي" data-i18n-aria-label="navLabel">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#content-section" data-i18n="navContent">المحتوى</a></li>
+          <li><a class="nav-link" href="#add-content" data-i18n="navAdd">إضافة عنصر</a></li>
+          <li><a class="nav-link" href="#settings-section" data-i18n="navSettings">الإعدادات</a></li>
+          <li><a class="nav-link" href="#about-section" data-i18n="navAbout">عن المدونة</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="account-bar" role="region" aria-label="حساب المستخدم" data-i18n-aria-label="accountRegion">
+    <div class="container account-bar-inner">
+      <div class="account-status" id="account-status" aria-live="polite">
+        <span class="account-status-icon" aria-hidden="true">👤</span>
+        <span id="account-status-text" data-i18n="guestStatus">وضع الضيف: يمكنك التصفح. سجّل الدخول للنشر.</span>
+      </div>
+      <div class="account-actions">
+        <span class="account-user" id="account-user" hidden></span>
+        <button type="button" class="btn btn-small btn-secondary" id="btn-open-auth" aria-haspopup="dialog" aria-controls="auth-modal" data-i18n="loginBtn">تسجيل الدخول / إنشاء حساب</button>
+        <button type="button" class="btn btn-small btn-danger" id="btn-logout" hidden data-i18n="logoutBtn">تسجيل الخروج</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="topbar" id="info-bar" role="region" aria-label="شريط المعلومات" data-i18n-aria-label="infoBarLabel">
+    <div class="container topbar-inner">
+      <div class="info-grid" aria-label="معلومات اليوم" data-i18n-aria-label="todayInfoLabel">
+        <div class="info-card">
+          <span class="info-label" id="label-date" data-i18n="dateLabel">تاريخ اليوم</span>
+          <p class="info-value" id="current-date" aria-labelledby="label-date">جارٍ التحميل...</p>
+          <p class="info-sub" id="hijri-date" aria-label="التاريخ الهجري"></p>
+        </div>
+        <div class="info-card">
+          <span class="info-label" id="label-time" data-i18n="timeLabel">الوقت الحالي</span>
+          <p class="info-value" id="current-time" aria-labelledby="label-time">
+            <time id="clock" datetime="">--:--:--</time>
+          </p>
+          <p class="info-sub" id="timezone-label"></p>
+        </div>
+        <div class="info-card">
+          <span class="info-label" id="label-weather" data-i18n="weatherLabel">حالة الطقس</span>
+          <p class="info-value" id="weather-temp" aria-labelledby="label-weather">—</p>
+          <p class="info-sub" id="weather-desc">—</p>
+          <p class="info-sub"><span data-i18n="locationLabel">الموقع</span>: <span id="weather-location">—</span></p>
+          <p class="info-sub"><span data-i18n="lastUpdateLabel">آخر تحديث</span>: <span id="weather-updated">—</span></p>
+          <p class="info-sub" id="weather-status-text" aria-live="polite"></p>
+          <button type="button" class="btn-inline" id="refresh-weather" aria-label="تحديث حالة الطقس" data-i18n="refreshWeather" data-i18n-aria-label="refreshWeatherAria">تحديث الطقس</button>
+        </div>
+        <div class="info-card info-card-wide">
+                  <div class="info-card info-card-prayer">
+          <div class="prayer-head">
+            <span class="info-label" id="label-prayer" data-i18n="prayerLabel">?????? ??????</span>
+            <button type="button" class="btn-inline" id="refresh-prayer" aria-label="????? ?????? ??????" data-i18n="refreshPrayer" data-i18n-aria-label="refreshPrayerAria">????? ????????</button>
+          </div>
+          <p class="info-sub"><span data-i18n="locationLabel">??????</span>: <span id="prayer-location">?</span></p>
+          <p class="info-sub" id="next-prayer" aria-live="polite"></p>
+          <ul class="prayer-list" id="prayer-times" aria-labelledby="label-prayer" aria-describedby="prayer-note">
+            <li class="prayer-item"><span class="prayer-name" data-i18n="fajr">?????</span><span class="prayer-time" id="prayer-fajr">--:--</span></li>
+            <li class="prayer-item"><span class="prayer-name" data-i18n="sunrise">??????</span><span class="prayer-time" id="prayer-sunrise">--:--</span></li>
+            <li class="prayer-item"><span class="prayer-name" data-i18n="dhuhr">?????</span><span class="prayer-time" id="prayer-dhuhr">--:--</span></li>
+            <li class="prayer-item"><span class="prayer-name" data-i18n="asr">?????</span><span class="prayer-time" id="prayer-asr">--:--</span></li>
+            <li class="prayer-item"><span class="prayer-name" data-i18n="maghrib">??????</span><span class="prayer-time" id="prayer-maghrib">--:--</span></li>
+            <li class="prayer-item"><span class="prayer-name" data-i18n="isha">??????</span><span class="prayer-time" id="prayer-isha">--:--</span></li>
+          </ul>
+          <p class="info-sub" id="prayer-status-text" aria-live="polite"></p>
+          <p class="sr-only" id="prayer-note" data-i18n="prayerNote">??? ??? ???????? ??? ????? ???????? ??? ?????? ?????? ??????.</p>
+        </div>
+      </div>
+      <p class="location-note" id="location-note" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <main id="main-content" class="main" tabindex="-1">
+    <div class="container">
+
+      <section class="hero" id="home" aria-labelledby="hero-heading">
+        <div class="hero-text">
+          <p class="eyebrow" data-i18n="heroEyebrow">مرحباً بك</p>
+          <h2 id="hero-heading" data-i18n="heroTitle">مدونة بسيطة، جميلة، ومتاحة للجميع</h2>
+          <p class="hero-lead" data-i18n="heroLead">هذه المدونة تتيح لك نشر وعرض أنواع مختلفة من المحتوى في صفحة واحدة مرتبة وسهلة التصفح. تم تصميمها لتكون واضحة ومتوافقة مع قارئ الشاشة NVDA، مع دعم كامل للتنقل بلوحة المفاتيح.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#add-content" data-i18n="heroAddBtn">أضف عنصراً جديداً</a>
+            <a class="btn btn-secondary" href="#content-section" data-i18n="heroBrowseBtn">تصفح المحتوى</a>
+          </div>
+        </div>
+        <div class="hero-aside" aria-hidden="true">
+          <div class="hero-card">
+            <p class="hero-card-title" data-i18n="typesTitle">أنواع المحتوى</p>
+            <ul class="hero-card-list">
+              <li data-i18n="typeArticles">📝 مقالات</li>
+              <li data-i18n="typeImages">🖼️ صور</li>
+              <li data-i18n="typeVideos">🎬 فيديو</li>
+              <li data-i18n="typeLinks">🔗 روابط وملفات</li>
+              <li data-i18n="typeGuides">💡 شروحات</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="content-section" aria-labelledby="content-heading">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow" data-i18n="libraryEyebrow">المكتبة</p>
+            <h2 id="content-heading" data-i18n="libraryTitle">محتوى المدونة</h2>
+            <p class="section-lead" data-i18n="libraryLead">تصفح العناصر المضافة. يمكنك تصفية المحتوى حسب النوع للعثور على ما تريد بسرعة.</p>
+          </div>
+          <div class="content-stats" aria-label="إحصائيات المحتوى">
+            <span class="stat-badge" id="content-count">0 عناصر</span>
+          </div>
+        </div>
+
+        <div class="toolbar" role="group" aria-label="أدوات تصفية المحتوى" data-i18n-aria-label="filterToolsLabel">
+          <div class="filter-group">
+            <label for="filter-type" class="filter-label" data-i18n="filterTypeLabel">تصفية حسب النوع:</label>
+            <select id="filter-type" class="input-select">
+              <option value="all" data-i18n="filterAll">الكل</option>
+              <option value="article" data-i18n="filterArticle">مقالات</option>
+              <option value="image" data-i18n="filterImage">صور</option>
+              <option value="video" data-i18n="filterVideo">فيديو</option>
+              <option value="link" data-i18n="filterLink">روابط وملفات</option>
+              <option value="guide" data-i18n="filterGuide">شروحات</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="search-input" class="filter-label" data-i18n="searchLabel">بحث:</label>
+            <input type="search" id="search-input" class="input-text" placeholder="ابحث في العناوين والوصف..." autocomplete="off" data-i18n-placeholder="searchPlaceholder">
+          </div>
+        </div>
+
+        <div id="content-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+        <div id="content-list" class="content-grid" aria-label="قائمة المحتوى" data-i18n-aria-label="contentListLabel"></div>
+        <p id="empty-state" class="empty-state" hidden>
+          <span data-i18n="emptyState">لا توجد عناصر مطابقة حالياً. جرّب تغيير التصفية أو </span>
+          <a href="#add-content" data-i18n="emptyStateLink">أضف عنصراً جديداً</a>.
+        </p>
+      </section>
+
+      <section class="section section-form" id="add-content" aria-labelledby="add-heading">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow" data-i18n="addEyebrow">إضافة جديدة</p>
+            <h2 id="add-heading" data-i18n="addTitle">أضف عنصراً إلى المدونة</h2>
+            <p class="section-lead" data-i18n="addLead">اختر نوع العنصر واملأ البيانات. يجب تسجيل الدخول أولاً للنشر.</p>
+          </div>
+        </div>
+
+        <div class="form-layout">
+          <form id="content-form" class="content-form" novalidate>
+            <div class="form-row">
+              <label for="item-type" class="form-label"><span data-i18n="itemTypeLabel">نوع العنصر</span> <span class="required" aria-hidden="true">*</span></label>
+              <select id="item-type" class="input-select" required aria-required="true" aria-describedby="type-help">
+                <option value="article" data-i18n="typeArticle">مقال</option>
+                <option value="image" data-i18n="typeImage">صورة</option>
+                <option value="video" data-i18n="typeVideo">فيديو</option>
+                <option value="link" data-i18n="typeLink">رابط / ملف</option>
+                <option value="guide" data-i18n="typeGuide">شرح</option>
+              </select>
+              <p class="field-help" id="type-help" data-i18n="typeHelp">يحدد نوع العنصر شكل العرض والحقول المناسبة.</p>
+            </div>
+
+            <div class="form-row">
+              <label for="item-title" class="form-label"><span data-i18n="titleLabel">العنوان</span> <span class="required" aria-hidden="true">*</span></label>
+              <input type="text" id="item-title" class="input-text" required aria-required="true" maxlength="120" placeholder="اكتب عنواناً واضحاً" data-i18n-placeholder="titlePlaceholder">
+            </div>
+
+            <div class="form-row">
+              <label for="item-description" class="form-label"><span data-i18n="descLabel">الوصف / النص</span> <span class="required" aria-hidden="true">*</span></label>
+              <textarea id="item-description" class="input-text input-textarea" required aria-required="true" rows="5" placeholder="اكتب نص المقال أو وصف العنصر أو الشرح هنا" data-i18n-placeholder="descPlaceholder"></textarea>
+            </div>
+
+            <div class="form-row" id="row-url">
+              <label for="item-url" class="form-label" id="url-label" data-i18n="urlLabel">الرابط (اختياري)</label>
+              <input type="url" id="item-url" class="input-text" placeholder="https://example.com" aria-describedby="url-help" inputmode="url" dir="ltr">
+              <p class="field-help" id="url-help" data-i18n="urlHelp">ضع رابط الصورة أو الفيديو أو الملف/الموقع حسب نوع العنصر.</p>
+            </div>
+
+            <div class="form-row" id="row-image-alt">
+              <label for="item-alt" class="form-label"><span data-i18n="altLabel">النص البديل للصورة</span> <span class="required" aria-hidden="true">*</span></label>
+              <input type="text" id="item-alt" class="input-text" placeholder="صف محتوى الصورة لمن لا يستطيع رؤيتها" aria-describedby="alt-help" data-i18n-placeholder="altPlaceholder">
+              <p class="field-help" id="alt-help" data-i18n="altHelp">مهم جداً لسهولة الوصول: اكتب وصفاً مختصراً وواضحاً للصورة.</p>
+            </div>
+
+            <div class="form-row">
+              <label for="item-author" class="form-label" data-i18n="authorLabel">اسم الكاتب (اختياري)</label>
+              <input type="text" id="item-author" class="input-text" placeholder="اسمك أو اسم المصدر" maxlength="60" data-i18n-placeholder="authorPlaceholder">
+            </div>
+
+            <p class="form-note"><span class="required" aria-hidden="true">*</span> <span data-i18n="requiredNote">حقول مطلوبة.</span> <span data-i18n="publishLoginNote">النشر يتطلب تسجيل الدخول. يتم حفظ المحتوى والحساب على الخادم (قاعدة بيانات). إعدادات المظهر تُحفظ محلياً على جهازك.</span></p>
+            <div id="form-feedback" class="form-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="publish-btn" data-i18n="publishBtn">نشر العنصر</button>
+              <button type="reset" class="btn btn-secondary" id="reset-form" data-i18n="resetBtn">مسح الحقول</button>
+            </div>
+          </form>
+
+          <aside class="form-aside" aria-labelledby="tips-heading">
+            <h3 id="tips-heading" data-i18n="tipsTitle">نصائح لإتاحة أفضل</h3>
+            <ul class="tips-list">
+              <li data-i18n="tip1"><strong>العنوان:</strong> اجعله واضحاً ويعبّر عن المحتوى.</li>
+              <li data-i18n="tip2"><strong>الصور:</strong> اكتب نصاً بديلاً يصف الصورة بدقة.</li>
+              <li data-i18n="tip3"><strong>الفيديو:</strong> استخدم رابط يوتيوب أو Vimeo أو رابط ملف فيديو مباشر.</li>
+              <li data-i18n="tip4"><strong>الروابط والملفات:</strong> استخدم نص وصف يوضح وجهة الرابط.</li>
+              <li data-i18n="tip5">يتم حفظ المحتوى والحسابات على خادم فعلي (قاعدة بيانات)، بينما إعدادات المظهر تُحفظ محلياً على جهازك.</li>
+            </ul>
+            <div class="storage-note">
+              <h4 class="storage-note-title" data-i18n="storageTitle">ملاحظة عن الحفظ والنشر</h4>
+              <p data-i18n="storageText">المحتوى والحسابات محفوظة على الخادم (API + قاعدة بيانات SQLite). إعدادات المظهر فقط تُحفظ محلياً في متصفحك. يمكن ربط OAuth الحقيقي لاحقاً عند توفر مفاتيح المزودين ونطاق منشور.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <section class="section section-settings" id="settings-section" aria-labelledby="settings-heading">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow" data-i18n="settingsEyebrow">الإعدادات</p>
+            <h2 id="settings-heading" data-i18n="settingsTitle">تخصيص المدونة</h2>
+            <p class="section-lead" data-i18n="settingsLead">خصّص اللغة والمظهر وشكل العرض بما يناسبك. يتم حفظ اختياراتك على هذا الجهاز.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3 id="lang-heading" data-i18n="langHeading">لغة الواجهة</h3>
+            <p class="settings-desc" id="lang-desc" data-i18n="langDesc">اختر لغة عرض واجهة المدونة.</p>
+            <label for="language-select" class="form-label" data-i18n="langLabel">اللغة</label>
+            <select id="language-select" class="input-select" aria-describedby="lang-desc">
+              <option value="ar">العربية</option>
+              <option value="en">English</option>
+            </select>
+            <p class="field-help" id="lang-note" data-i18n="langNote">يتم تغيير لغة واجهة المدونة (العناوين والأزرار والقوائم الرئيسية). كما يوجد مبدّل اللغة في أسفل الصفحة.</p>
+          </div>
+
+          <div class="settings-card">
+            <h3 id="theme-heading" data-i18n="themeHeading">لون الواجهة</h3>
+            <p class="settings-desc" id="theme-desc" data-i18n="themeDesc">اختر اللون الأساسي للمدونة أو عيّن لوناً مخصصاً.</p>
+            <div class="color-swatches" role="radiogroup" aria-labelledby="theme-heading" aria-describedby="theme-desc">
+              <label class="swatch-option"><input type="radio" name="theme-color" value="teal" class="swatch-input" checked><span class="swatch" style="--swatch:#2fb89a"></span><span class="swatch-label" data-i18n="colorTeal">أخضر مزرق</span></label>
+              <label class="swatch-option"><input type="radio" name="theme-color" value="blue" class="swatch-input"><span class="swatch" style="--swatch:#4aa3ff"></span><span class="swatch-label" data-i18n="colorBlue">أزرق</span></label>
+              <label class="swatch-option"><input type="radio" name="theme-color" value="gold" class="swatch-input"><span class="swatch" style="--swatch:#e0b25c"></span><span class="swatch-label" data-i18n="colorGold">ذهبي</span></label>
+              <label class="swatch-option"><input type="radio" name="theme-color" value="purple" class="swatch-input"><span class="swatch" style="--swatch:#b48cff"></span><span class="swatch-label" data-i18n="colorPurple">بنفسجي</span></label>
+              <label class="swatch-option"><input type="radio" name="theme-color" value="rose" class="swatch-input"><span class="swatch" style="--swatch:#e58a9a"></span><span class="swatch-label" data-i18n="colorRose">وردي</span></label>
+            </div>
+            <div class="custom-color-row">
+              <label for="custom-color" class="form-label" data-i18n="customColorLabel">لون مخصص</label>
+              <div class="custom-color-controls">
+                <input type="color" id="custom-color" class="input-color" value="#2fb89a" aria-describedby="custom-color-help">
+                <button type="button" class="btn btn-small btn-secondary" id="apply-custom-color" data-i18n="applyColorBtn">تطبيق اللون</button>
+              </div>
+              <p class="field-help" id="custom-color-help" data-i18n="customColorHelp">يمكنك اختيار أي لون تريده.</p>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3 id="appearance-heading" data-i18n="appearanceHeading">شكل العرض</h3>
+            <p class="settings-desc" id="appearance-desc" data-i18n="appearanceDesc">غيّر شكل المدونة حسب تفضيلك.</p>
+
+            <div class="form-row">
+              <label for="font-size-select" class="form-label" data-i18n="fontSizeLabel">حجم الخط</label>
+              <select id="font-size-select" class="input-select">
+                <option value="small" data-i18n="fontSmall">صغير</option>
+                <option value="medium" selected data-i18n="fontMedium">متوسط</option>
+                <option value="large" data-i18n="fontLarge">كبير</option>
+                <option value="xlarge" data-i18n="fontXLarge">كبير جداً</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label for="layout-width-select" class="form-label" data-i18n="layoutWidthLabel">عرض الصفحة</label>
+              <select id="layout-width-select" class="input-select">
+                <option value="normal" selected data-i18n="layoutNormal">عادي</option>
+                <option value="wide" data-i18n="layoutWide">واسع</option>
+                <option value="narrow" data-i18n="layoutNarrow">ضيق</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label for="card-style-select" class="form-label" data-i18n="cardStyleLabel">نمط البطاقات</label>
+              <select id="card-style-select" class="input-select">
+                <option value="comfortable" selected data-i18n="cardsComfortable">مريح</option>
+                <option value="compact" data-i18n="cardsCompact">مضغوط</option>
+                <option value="spacious" data-i18n="cardsSpacious">واسع</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label for="bg-style-select" class="form-label" data-i18n="bgStyleLabel">نمط الخلفية</label>
+              <select id="bg-style-select" class="input-select">
+                <option value="dark" selected data-i18n="bgDark">داكنة</option>
+                <option value="darker" data-i18n="bgDarker">داكنة أكثر</option>
+                <option value="light" data-i18n="bgLight">فاتحة</option>
+              </select>
+            </div>
+
+            <fieldset class="settings-fieldset">
+              <legend class="form-label" data-i18n="showSections">إظهار الأقسام</legend>
+              <label class="check-option"><input type="checkbox" id="toggle-hero" checked> <span data-i18n="toggleHero">قسم المقدمة</span></label>
+              <label class="check-option"><input type="checkbox" id="toggle-info" checked> <span data-i18n="toggleInfo">شريط المعلومات (التاريخ/الطقس/المواقيت)</span></label>
+              <label class="check-option"><input type="checkbox" id="toggle-about" checked> <span data-i18n="toggleAbout">قسم عن المدونة</span></label>
+            </fieldset>
+
+            <div class="form-actions settings-actions">
+              <button type="button" class="btn btn-secondary" id="reset-settings" data-i18n="resetSettingsBtn">إعادة ضبط الإعدادات</button>
+            </div>
+            <p class="settings-saved" id="settings-saved" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <p class="settings-footer-note" data-i18n="settingsFooterNote">ملاحظة: إعدادات التخصيص محفوظة على هذا الجهاز. للنشر الحقيقي متعدد المستخدمين ستحتاج لاحقاً لربط الموقع بخدمة خلفية ومصادقة OAuth حقيقية.</p>
+      </section>
+
+      <section class="section section-about" id="about-section" aria-labelledby="about-heading">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow" data-i18n="aboutEyebrow">عن المدونة</p>
+            <h2 id="about-heading" data-i18n="aboutTitle">مدونة متاحة وسهلة الاستخدام</h2>
+          </div>
+        </div>
+        <div class="about-grid">
+          <div class="about-card">
+            <h3 data-i18n="aboutCard1Title">متوافقة مع NVDA</h3>
+            <p data-i18n="aboutCard1Text">الصفحة مبنية بعناصر HTML دلالية، وعناوين مرتبة، وتسميات واضحة للحقول، وروابط تخطي للمحتوى، ورسائل حالة للقارئ الصوتي.</p>
+          </div>
+          <div class="about-card">
+            <h3 data-i18n="aboutCard2Title">دعم أنواع متعددة</h3>
+            <p data-i18n="aboutCard2Text">يمكنك إضافة مقال، صورة، فيديو، رابط لملف أو موقع، أو شرح تعليمي. كل عنصر يُعرض ببطاقة واضحة مع تاريخه.</p>
+          </div>
+          <div class="about-card">
+            <h3 data-i18n="aboutCard3Title">جاهزة للنشر</h3>
+            <p data-i18n="aboutCard3Text">هذه مدونة ثابتة (Static) يمكن نشرها مجاناً على منصات مثل GitHub Pages أو Netlify للحصول على رابط/دومين فرعي مجاني.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand" data-i18n="siteName">مدونتي الإلكترونية</p>
+      <p data-i18n="footerText">تم التصميم بعناية ليكون المحتوى واضحاً وسهل الوصول للجميع.</p>
+      <p class="footer-small">
+        <span id="footer-year"></span> &middot; <span data-i18n="footerSmall">يعمل بشكل أفضل على المتصفحات الحديثة.</span>
+      </p>
+      <div class="footer-lang-row">
+        <label for="language-select-footer" class="footer-lang-label" data-i18n="footerLangLabel">لغة الواجهة / Language:</label>
+        <select id="language-select-footer" class="input-select footer-lang-select" aria-label="لغة الواجهة">
+          <option value="ar">العربية</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <a class="back-to-top" href="#main-content" data-i18n="backToTop">العودة إلى أعلى المحتوى</a>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="noscript-banner" role="alert">
+      <p data-i18n="noscript">هذه الصفحة تعمل بشكل أفضل عند تفعيل JavaScript لعرض الوقت والطقس ومواقيت الصلاة وإدارة المحتوى.</p>
+    </div>
+  </noscript>
+
+  <div class="modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
+    <div class="modal-backdrop" id="auth-modal-backdrop" aria-hidden="true"></div>
+    <div class="modal-panel" role="document">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" data-i18n="accountEyebrow">الحساب</p>
+          <h2 id="auth-modal-title" class="modal-title" data-i18n="authTitle">تسجيل الدخول للنشر</h2>
+        </div>
+        <button type="button" class="btn btn-small btn-secondary modal-close" id="auth-close" aria-label="إغلاق نافذة تسجيل الدخول" data-i18n="closeBtn" data-i18n-aria-label="closeAuthAria">إغلاق</button>
+      </div>
+
+      <p class="modal-lead" id="auth-modal-lead" data-i18n="authLead">استخدم حساب بريد إلكتروني وكلمة مرور. يتم الحفظ والمصادقة على الخادم (حقيقي).</p>
+
+      <div class="auth-provider-grid" aria-label="خيارات تسجيل الدخول عبر مزود" data-i18n-aria-label="providersLabel">
+        <button type="button" class="provider-btn" data-provider="google"><span class="provider-icon" aria-hidden="true">G</span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Google</span></button>
+        <button type="button" class="provider-btn" data-provider="facebook"><span class="provider-icon" aria-hidden="true">f</span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Facebook</span></button>
+        <button type="button" class="provider-btn" data-provider="microsoft"><span class="provider-icon" aria-hidden="true">M</span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Microsoft</span></button>
+        <button type="button" class="provider-btn" data-provider="yahoo"><span class="provider-icon" aria-hidden="true">Y</span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Yahoo</span></button>
+        <button type="button" class="provider-btn" data-provider="apple"><span class="provider-icon" aria-hidden="true"></span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Apple</span></button>
+      </div>
+
+      <div class="auth-divider" aria-hidden="true"><span data-i18n="orText">ملاحظة</span></div>
+
+      <div class="auth-tabs" role="tablist" aria-label="طريقة تسجيل الدخول">
+        <button type="button" class="auth-tab is-active" role="tab" aria-selected="true" aria-controls="auth-login-panel" id="auth-tab-login" data-auth-tab="login" data-i18n="loginTab">تسجيل الدخول</button>
+        <button type="button" class="auth-tab" role="tab" aria-selected="false" aria-controls="auth-register-panel" id="auth-tab-register" data-auth-tab="register" tabindex="-1" data-i18n="registerTab">إنشاء حساب</button>
+      </div>
+
+      <div id="auth-login-panel" class="auth-panel" role="tabpanel" aria-labelledby="auth-tab-login">
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="form-row">
+            <label for="login-email" class="form-label" data-i18n="emailLabel">البريد الإلكتروني</label>
+            <input type="email" id="login-email" class="input-text" autocomplete="username" required aria-required="true">
+          </div>
+          <div class="form-row">
+            <label for="login-password" class="form-label" data-i18n="passwordLabel">كلمة المرور</label>
+            <input type="password" id="login-password" class="input-text" autocomplete="current-password" required aria-required="true">
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" data-i18n="loginSubmit">دخول</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="auth-register-panel" class="auth-panel" role="tabpanel" aria-labelledby="auth-tab-register" hidden>
+        <form id="register-form" class="auth-form" novalidate>
+          <div class="form-row">
+            <label for="register-name" class="form-label" data-i18n="nameLabel">الاسم</label>
+            <input type="text" id="register-name" class="input-text" autocomplete="name" required aria-required="true" maxlength="60">
+          </div>
+          <div class="form-row">
+            <label for="register-email" class="form-label" data-i18n="emailLabel">البريد الإلكتروني</label>
+            <input type="email" id="register-email" class="input-text" autocomplete="username" required aria-required="true">
+          </div>
+          <div class="form-row">
+            <label for="register-password" class="form-label" data-i18n="passwordLabel">كلمة المرور</label>
+            <input type="password" id="register-password" class="input-text" autocomplete="new-password" required aria-required="true" minlength="6" aria-describedby="register-pass-help">
+            <p class="field-help" id="register-pass-help" data-i18n="passwordHelp">6 أحرف على الأقل.</p>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" data-i18n="registerSubmit">إنشاء حساب</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="auth-feedback" class="form-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+      <p class="auth-note" data-i18n="authNote">ملاحظة: أزرار Google/Facebook/Microsoft/Yahoo/Apple غير مفعّلة كـ OAuth حقيقي بعد لأنها تحتاج إعداد تطبيقات ومفاتيح على نطاق منشور. استخدم البريد وكلمة المرور الآن (يعمل عبر الخادم).</p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
