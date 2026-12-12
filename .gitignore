@@ -11,3 +11,10 @@ Thumbs.db
 _c.json
 _fix_i18n.js
 _fix_q.js
+
+server.static.js
+_temp_*.txt
+_fixhtml.js
+_patch.js
+_fix2.js
+_fix3.js

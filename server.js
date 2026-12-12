@@ -200,7 +200,7 @@ const stmtListPosts = db.prepare(`
   SELECT p.id, p.type, p.title, p.description, p.url, p.alt, p.author_name, p.owner_id, p.created_at,
          u.name AS owner_name
   FROM posts p LEFT JOIN users u ON u.id = p.owner_id
-  ORDER BY datetime(p.created_at) DESC, rowid DESC
+  ORDER BY datetime(p.created_at) DESC, p.rowid DESC
 `);
 const stmtGetPost = db.prepare('SELECT id, owner_id FROM posts WHERE id = ?');
 const stmtCreatePost = db.prepare(`
