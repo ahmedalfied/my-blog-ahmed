@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: my-blog
+    runtime: node
+    plan: free
+    buildCommand: npm --version
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22.16.0"
+      - key: HOST
+        value: "0.0.0.0"
