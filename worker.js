@@ -166,11 +166,245 @@ function publicPost(row) {
   };
 }
 
+// ---- OAuth providers (Google / Microsoft / Facebook / Yahoo) ----
+// Credentials are read from Worker secrets / vars:
+//   OAUTH_GOOGLE_CLIENT_ID, OAUTH_GOOGLE_CLIENT_SECRET, etc.
+const OAUTH_PROVIDERS = {
+  google: {
+    label: 'Google',
+    authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenUrl: 'https://oauth2.googleapis.com/token',
+    userinfoUrl: 'https://openidconnect.googleapis.com/v1/userinfo',
+    scope: 'openid email profile',
+    authStyle: 'body',
+    extraAuth: { prompt: 'select_account', access_type: 'online' }
+  },
+  microsoft: {
+    label: 'Microsoft',
+    authorizeUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+    tokenUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
+    userinfoUrl: 'https://graph.microsoft.com/oidc/userinfo',
+    scope: 'openid email profile User.Read',
+    authStyle: 'body'
+  },
+  facebook: {
+    label: 'Facebook',
+    authorizeUrl: 'https://www.facebook.com/v21.0/dialog/oauth',
+    tokenUrl: 'https://graph.facebook.com/v21.0/oauth/access_token',
+    userinfoUrl: 'https://graph.facebook.com/me?fields=id,name,email',
+    scope: 'email public_profile',
+    authStyle: 'body'
+  },
+  yahoo: {
+    label: 'Yahoo',
+    authorizeUrl: 'https://api.login.yahoo.com/oauth2/request_auth',
+    tokenUrl: 'https://api.login.yahoo.com/oauth2/get_token',
+    userinfoUrl: 'https://api.login.yahoo.com/openid/v1/userinfo',
+    scope: 'openid email profile',
+    authStyle: 'basic'
+  }
+};
+
+function oauthConfig(env, provider) {
+  const base = OAUTH_PROVIDERS[provider];
+  if (!base) return null;
+  const prefix = 'OAUTH_' + provider.toUpperCase() + '_';
+  const clientId = String(env[prefix + 'CLIENT_ID'] || '').trim();
+  const clientSecret = String(env[prefix + 'CLIENT_SECRET'] || '').trim();
+  return Object.assign({}, base, {
+    provider,
+    clientId,
+    clientSecret,
+    enabled: Boolean(clientId && clientSecret)
+  });
+}
+
+function oauthAvailability(env) {
+  const out = {};
+  for (const p of Object.keys(OAUTH_PROVIDERS)) {
+    const cfg = oauthConfig(env, p);
+    out[p] = Boolean(cfg && cfg.enabled);
+  }
+  return out;
+}
+
+function oauthStateCookie(value, maxAge, secure) {
+  return cookieHeader('oauth_state', value, {
+    maxAge,
+    path: '/api/auth/oauth',
+    sameSite: 'Lax',
+    secure
+  });
+}
+
+function oauthRedirect(base, query) {
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: base + '/?' + query,
+      'Cache-Control': 'no-store'
+    }
+  });
+}
+
+async function exchangeOAuthCode(cfg, code, redirectUri) {
+  const form = new URLSearchParams({
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: redirectUri
+  });
+  const headers = {
+    'Content-Type': 'application/x-www-form-urlencoded',
+    Accept: 'application/json'
+  };
+  if (cfg.authStyle === 'basic') {
+    headers.Authorization = 'Basic ' + btoa(cfg.clientId + ':' + cfg.clientSecret);
+  } else {
+    form.set('client_id', cfg.clientId);
+    form.set('client_secret', cfg.clientSecret);
+    form.set('redirect_uri', redirectUri);
+  }
+  const res = await fetch(cfg.tokenUrl, { method: 'POST', headers, body: form.toString() });
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch {}
+  if (!data) {
+    try {
+      const parsed = new URLSearchParams(text);
+      data = Object.fromEntries(parsed.entries());
+    } catch {}
+  }
+  if (!res.ok || !data || !data.access_token) {
+    throw new Error('token_exchange_failed');
+  }
+  return data;
+}
+
+async function fetchOAuthProfile(cfg, accessToken) {
+  const res = await fetch(cfg.userinfoUrl, {
+    headers: { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' }
+  });
+  if (!res.ok) throw new Error('profile_fetch_failed');
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('profile_parse_failed');
+  }
+}
+
+async function signInWithOAuthProfile(env, provider, profile) {
+  const id = String(profile.sub || profile.id || profile.user_id || '').trim();
+  if (!id) throw new Error('profile_missing_id');
+  let email = normalizeEmail(profile.email || profile.preferred_username || '');
+  if (email && !isValidEmail(email)) email = '';
+  const name = cleanText(profile.name || profile.display_name || profile.given_name || '', 80) || (email ? email.split('@')[0] : provider);
+
+  const account = await env.DB.prepare(
+    'SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?'
+  ).bind(provider, id).first();
+
+  let userId;
+  if (account) {
+    userId = account.user_id;
+  } else {
+    if (!email) email = provider + '.' + id + '@users.noreply.local';
+    let user = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+    if (!user) {
+      userId = uid('usr_');
+      await env.DB.prepare(
+        'INSERT INTO users (id, name, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).bind(userId, name, email, '', nowIso()).run();
+    } else {
+      userId = user.id;
+    }
+    await env.DB.prepare(
+      'INSERT OR IGNORE INTO oauth_accounts (provider, provider_user_id, user_id, created_at) VALUES (?, ?, ?, ?)'
+    ).bind(provider, id, userId, nowIso()).run();
+  }
+  return { userId, name, email };
+}
+
 async function handleApi(request, env, url) {
   const method = request.method.toUpperCase();
   const pathname = url.pathname;
   const secure = url.protocol === 'https:';
   const auth = await getAuthUser(request, env);
+
+  // ---- OAuth ----
+  if (pathname === '/api/auth/providers' && method === 'GET') {
+    return json({ providers: oauthAvailability(env) });
+  }
+
+  const oauthMatch = pathname.match(/^\/api\/auth\/oauth\/([a-z]+)\/(start|callback)$/);
+  if (oauthMatch) {
+    const provider = oauthMatch[1];
+    const step = oauthMatch[2];
+    const cfg = oauthConfig(env, provider);
+    if (!cfg) return json({ error: 'Unknown OAuth provider' }, 404);
+
+    const base = String(env.PUBLIC_ORIGIN || url.origin).replace(/\/+$/, '');
+    const redirectUri = base + '/api/auth/oauth/' + provider + '/callback';
+
+    if (!cfg.enabled) {
+      return oauthRedirect(base, 'oauth_error=not_configured&provider=' + encodeURIComponent(provider));
+    }
+
+    if (step === 'start') {
+      if (method !== 'GET') return json({ error: 'Method not allowed' }, 405);
+      const state = randomHex(16);
+      const params = new URLSearchParams({
+        client_id: cfg.clientId,
+        redirect_uri: redirectUri,
+        response_type: 'code',
+        scope: cfg.scope,
+        state
+      });
+      if (cfg.extraAuth) {
+        for (const [k, v] of Object.entries(cfg.extraAuth)) params.set(k, v);
+      }
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: cfg.authorizeUrl + '?' + params.toString(),
+          'Set-Cookie': oauthStateCookie(provider + '.' + state, 600, secure),
+          'Cache-Control': 'no-store'
+        }
+      });
+    }
+
+    // callback
+    if (method !== 'GET') return json({ error: 'Method not allowed' }, 405);
+    const providerError = url.searchParams.get('error');
+    if (providerError) {
+      return oauthRedirect(base, 'oauth_error=denied&provider=' + encodeURIComponent(provider));
+    }
+    const code = String(url.searchParams.get('code') || '');
+    const state = String(url.searchParams.get('state') || '');
+    const cookies = parseCookies(request);
+    const saved = String(cookies.oauth_state || '');
+    const dot = saved.indexOf('.');
+    const savedProvider = dot === -1 ? '' : saved.slice(0, dot);
+    const savedState = dot === -1 ? '' : saved.slice(dot + 1);
+    if (!code || !savedState || savedProvider !== provider || savedState !== state) {
+      return oauthRedirect(base, 'oauth_error=state&provider=' + encodeURIComponent(provider));
+    }
+
+    try {
+      const tokens = await exchangeOAuthCode(cfg, code, redirectUri);
+      const profile = await fetchOAuthProfile(cfg, tokens.access_token);
+      const user = await signInWithOAuthProfile(env, provider, profile);
+      const token = await createSession(env, user.userId);
+      const headers = new Headers();
+      headers.append('Set-Cookie', makeSessionCookie(token, secure));
+      headers.append('Set-Cookie', oauthStateCookie('', 0, secure));
+      headers.set('Location', base + '/?oauth=success&provider=' + encodeURIComponent(provider));
+      headers.set('Cache-Control', 'no-store');
+      return new Response(null, { status: 302, headers });
+    } catch (err) {
+      return oauthRedirect(base, 'oauth_error=failed&provider=' + encodeURIComponent(provider));
+    }
+  }
 
   // ---- Auth ----
   if (pathname === '/api/auth/register' && method === 'POST') {

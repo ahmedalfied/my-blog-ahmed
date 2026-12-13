@@ -55,12 +55,43 @@ npx wrangler deploy
 - `POST /api/auth/login` {email,password}
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
+- `GET /api/auth/providers` — أي مزوّدات OAuth مفعّلة
+- `GET /api/auth/oauth/:provider/start` — بدء تسجيل الدخول عبر المزوّد
+- `GET /api/auth/oauth/:provider/callback` — عودة المزوّد (تُنشئ الجلسة)
 - `GET /api/posts`
 - `POST /api/posts` (يتطلب تسجيل الدخول)
 - `DELETE /api/posts/:id` (يتطلب تسجيل الدخول)
 - `GET /api/health`
 
+## تفعيل تسجيل الدخول عبر Google/Microsoft/Facebook/Yahoo
+الكود جاهز على الخادم. يبقى إنشاء تطبيق لدى كل مزوّد وإضافة مفاتيحه كأسرار (Secrets) على Cloudflare.
+
+**رابط إعادة التوجيه (Redirect URI) لكل مزوّد:**
+```
+https://my-blog.ahmedalfied.workers.dev/api/auth/oauth/google/callback
+https://my-blog.ahmedalfied.workers.dev/api/auth/oauth/microsoft/callback
+https://my-blog.ahmedalfied.workers.dev/api/auth/oauth/facebook/callback
+https://my-blog.ahmedalfied.workers.dev/api/auth/oauth/yahoo/callback
+```
+
+**إضافة المفاتيح (مرة واحدة لكل مزوّد):**
+```bash
+npx wrangler secret put OAUTH_GOOGLE_CLIENT_ID
+npx wrangler secret put OAUTH_GOOGLE_CLIENT_SECRET
+# وبالمثل: OAUTH_MICROSOFT_*, OAUTH_FACEBOOK_*, OAUTH_YAHOO_*
+```
+(أو من لوحة Cloudflare: Workers & Pages → my-blog → Settings → Variables and Secrets.)
+
+**من أين تحصل على المفاتيح:**
+- **Google:** console.cloud.google.com → APIs & Services → Credentials → Create OAuth client ID (Web application). أضف Redirect URI أعلاه. أنشئ OAuth consent screen (External) وانشر التطبيق.
+- **Microsoft:** entra.microsoft.com → App registrations → New registration (الحسابات الشخصية + المؤسسية) → Redirect URI (Web) أعلاه → Certificates & secrets → New client secret.
+- **Facebook:** developers.facebook.com/apps → Create app (Consumer) → Facebook Login → Settings → Valid OAuth Redirect URIs أعلاه → Settings → Basic (App ID/Secret).
+- **Yahoo:** developer.yahoo.com/apps/create → Redirect URI أعلاه → Scopes: OpenID Connect (Email, Profile) → Client ID/Secret.
+
+> Apple غير مدعوم هنا لأنه يتطلب حساب Apple Developer مدفوعاً (99$/سنة).
+
 ## الأمان
 - كلمات المرور: PBKDF2-SHA256 (100,000 تكرار) على Cloudflare، وscrypt محلياً.
 - الجلسات: رموز عشوائية في Cookie من نوع HttpOnly + SameSite، وتُعلَّم Secure على HTTPS.
+- OAuth: تحقّق من `state` عبر Cookie قصيرة العمر، ولا تُخزَّن مفاتيح المزوّدين إلا كأسرار على الخادم.
 - بعد الانتهاء من الإعداد، يمكنك إبطال أي توكن Cloudflare شاركته في محادثة، مع الإبقاء على التوكن المحلي غير المشارَك.

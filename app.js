@@ -102,7 +102,7 @@
       toggleHero:'إظهار رسالة الترحيب', toggleInfo:'إظهار التاريخ والطقس والصلاة', toggleAbout:'إظهار قسم حول المدونة',
       bgStyle:'نمط الخلفية', bgStyleLabel:'نمط الخلفية', bgDark:'داكن (افتراضي)', bgDarker:'داكن أكثر', bgLight:'فاتح', resetSettingsBtn:'إعادة ضبط الإعدادات', resetBtn:'إعادة ضبط الإعدادات',
       appearanceHeading:'المظهر', appearanceDesc:'غيّر اللون والخط والعرض وكثافة البطاقات.', langHeading:'اللغة', langDesc:'اختر لغة واجهة المدونة.', langLabel:'لغة الواجهة', langNote:'يتم تطبيق اللغة على عناصر الواجهة فوراً.', themeHeading:'لون الواجهة', themeDesc:'اختر لون الواجهة الأساسي.',
-      settingsFooterNote:'ملاحظة: تسجيل الدخول والمحتوى يعملان عبر خادم فعلي (API + قاعدة بيانات SQLite). إعدادات المظهر فقط تُحفظ محلياً على هذا المتصفح. ربط OAuth الحقيقي مع Google/Facebook/Microsoft/Yahoo/Apple يحتاج إعداد مفاتيح مزود ونطاق منشور.',
+      settingsFooterNote:'ملاحظة: تسجيل الدخول والمحتوى يعملان عبر خادم فعلي (API + قاعدة بيانات على الخادم). إعدادات المظهر فقط تُحفظ محلياً على هذا المتصفح. تسجيل الدخول عبر Google/Microsoft/Facebook/Yahoo يعمل بعد إعداد مفاتيح كل مزوّد.',
       aboutHeading:'حول المدونة', aboutTitle:'حول المدونة', aboutEyebrow:'معلومات سريعة',
       aboutWhat:'ماذا تدعم هذه المدونة؟', aboutWhatText:'مقالات، صور، فيديو، روابط ملفات، شروحات وأدلة — مع حذف وتصفية وبحث وحفظ على الخادم.',
       aboutA11y:'إتاحة الوصول (NVDA)', aboutA11yText:'عناوين منظمة، تسميات واضحة، تنقل بلوحة المفاتيح، رسائل حالة مباشرة، ونص بديل للصور.',
@@ -115,8 +115,8 @@
       backToTop:'العودة للأعلى',
       modalTitle:'تسجيل الدخول / إنشاء حساب', modalClose:'إغلاق', closeBtn:'إغلاق',
       modalIntro:'استخدم حساباً بالبريد الإلكتروني وكلمة المرور (حقيقي على الخادم).', authLead:'استخدم حساب بريد إلكتروني وكلمة مرور. يتم الحفظ والمصادقة على الخادم.',
-      modalOAuthNote:'ملاحظة: أزرار المزودات أدناه غير مفعّلة كـ OAuth حقيقي بعد لأنها تحتاج إعداد تطبيقات ومفاتيح على نطاق منشور. استخدم البريد وكلمة المرور الآن.', authNote:'لربط OAuth الحقيقي (Google/Facebook/Microsoft/Yahoo/Apple) نحتاج إعداد تطبيقات ومفاتيح المزودين على نطاق منشور.',
-      authOr:'ملاحظة', orText:'ملاحظة', continueWith:'ملاحظة المزودات',
+      modalOAuthNote:'يمكنك المتابعة باستخدام Google أو Microsoft أو Facebook أو Yahoo إذا كان المزوّد مُفعّلاً، أو استخدم البريد وكلمة المرور أدناه.', authNote:'تسجيل الدخول عبر المزوّدات يحتاج إعداد تطبيق ومفاتيح (Client ID/Secret) لدى كل مزوّد. Apple يتطلب حساب مطوّر مدفوعاً.',
+      authOr:'أو', orText:'أو', continueWith:'المتابعة باستخدام',
       tabLogin:'تسجيل الدخول', tabRegister:'إنشاء حساب', loginTab:'تسجيل الدخول', registerTab:'إنشاء حساب',
       emailLabel:'البريد الإلكتروني', passwordLabel:'كلمة المرور', nameLabel:'الاسم', passwordHint:'6 أحرف على الأقل.', passwordHelp:'6 أحرف على الأقل.', loginSubmit:'دخول', registerSubmit:'إنشاء الحساب',
       tipsTitle:'ملاحظات سريعة', tip1:'متوافق مع قارئ الشاشة NVDA', tip2:'واجهة قابلة للتخصيص', tip3:'حساب ونشر عبر خادم فعلي', tip4:'يمكنك تغيير اللغة من أسفل الصفحة', tip5:'إعدادات المظهر تُحفظ على هذا الجهاز',
@@ -132,7 +132,9 @@
       urlLabelImage:'رابط الصورة', urlLabelVideo:'رابط الفيديو', urlLabelLink:'رابط الملف/الموقع', urlLabelGuide:'رابط مرجعي (اختياري)', urlLabelArticle:'رابط مرتبط (اختياري)',
       urlHelpImage:'ضع رابطاً مباشراً للصورة (مثلاً ينتهي بـ jpg/png أو رابط صورة صالح).', urlHelpVideo:'يدعم يوتيوب/فيميو أو رابط ملف فيديو مباشر (mp4/webm/ogg).', urlHelpLink:'ضع رابط صفحة أو ملف للتحميل/الفتح.', urlHelpGuide:'يمكنك إضافة رابط مرجعي اختياري.', urlHelpArticle:'يمكنك إضافة رابط مصدر أو مرجع اختياري.',
       serverError:'حدث خطأ في الاتصال بالخادم. تأكد أن الخادم يعمل ثم حاول مرة أخرى.', sessionExpired:'انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى.', saveFailed:'تعذر حفظ العنصر على الخادم.', deleteFailed:'تعذر حذف العنصر.', loadFailed:'تعذر تحميل المحتوى من الخادم.', unauthorizedDelete:'لا يمكنك حذف هذا العنصر لأنك لست صاحبه.',
-      oauthNotConfigured:'ربط مزود OAuth غير مفعّل بعد على الخادم. استخدم البريد وكلمة المرور حالياً.',
+      oauthNotConfigured:'هذا المزوّد غير مُفعّل بعد على الخادم. استخدم البريد وكلمة المرور، أو اطلب من مدير الموقع إضافة مفاتيح المزوّد.',
+      oauthFailed:'تعذر إكمال تسجيل الدخول عبر المزوّد. حاول مرة أخرى أو استخدم البريد وكلمة المرور.',
+      providerLoginSuccess:'تم تسجيل الدخول عبر {provider} بنجاح.',
       noscript:'يحتاج هذا الموقع إلى تفعيل JavaScript لعرض الوقت والطقس ومواقيت الصلاة وإدارة المحتوى.'
     },
     en: {
@@ -180,7 +182,7 @@
       toggleHero:'Show welcome message', toggleInfo:'Show date, weather & prayer section', toggleAbout:'Show about section',
       bgStyle:'Background style', bgStyleLabel:'Background style', bgDark:'Dark (default)', bgDarker:'Darker', bgLight:'Light', resetSettingsBtn:'Reset settings', resetBtn:'Reset settings',
       appearanceHeading:'Appearance', appearanceDesc:'Change color, font, width, and card density.', langHeading:'Language', langDesc:'Choose the blog interface language.', langLabel:'Interface language', langNote:'Language applies to the interface immediately.', themeHeading:'Interface color', themeDesc:'Choose the main interface color.',
-      settingsFooterNote:'Note: sign-in and content use a real server backend (API + SQLite database). Only appearance settings are stored locally in this browser. Real OAuth (Google/Facebook/Microsoft/Yahoo/Apple) requires provider app keys and a deployed domain.',
+      settingsFooterNote:'Note: sign-in and content use a real server backend (API + server database). Only appearance settings are stored locally in this browser. Sign-in with Google/Microsoft/Facebook/Yahoo works once each provider key is configured.',
       aboutHeading:'About this blog', aboutTitle:'About this blog', aboutEyebrow:'Quick info',
       aboutWhat:'What does it support?', aboutWhatText:'Articles, images, videos, file links, and guides — with delete, filter, search, and server-side storage.',
       aboutA11y:'Accessibility (NVDA)', aboutA11yText:'Clear headings, labels, keyboard navigation, live status messages, and image alt text.',
@@ -193,8 +195,8 @@
       backToTop:'Back to top',
       modalTitle:'Sign in / Create account', modalClose:'Close', closeBtn:'Close',
       modalIntro:'Use an email and password account (real server authentication).', authLead:'Use an email and password account. Authentication is handled by the server.',
-      modalOAuthNote:'Note: provider buttons below are not enabled as real OAuth yet because provider app keys and a deployed domain are required. Use email/password for now.', authNote:'Real OAuth (Google/Facebook/Microsoft/Yahoo/Apple) requires provider app keys on a deployed domain.',
-      authOr:'Note', orText:'Note', continueWith:'Provider note',
+      modalOAuthNote:'You can continue with Google, Microsoft, Facebook, or Yahoo when that provider is enabled, or use email and password below.', authNote:'Provider sign-in requires an app and keys (Client ID/Secret) from each provider. Apple requires a paid developer account.',
+      authOr:'or', orText:'or', continueWith:'Continue with',
       tabLogin:'Sign in', tabRegister:'Create account', loginTab:'Sign in', registerTab:'Create account',
       emailLabel:'Email', passwordLabel:'Password', nameLabel:'Name', passwordHint:'At least 6 characters.', passwordHelp:'At least 6 characters.', loginSubmit:'Sign in', registerSubmit:'Create account',
       tipsTitle:'Quick notes', tip1:'NVDA screen-reader friendly', tip2:'Customizable interface', tip3:'Real server-backed account & publishing', tip4:'You can change language at the bottom of the page', tip5:'Appearance settings are saved on this device',
@@ -210,7 +212,9 @@
       urlLabelImage:'Image URL', urlLabelVideo:'Video URL', urlLabelLink:'File/page URL', urlLabelGuide:'Reference URL (optional)', urlLabelArticle:'Related URL (optional)',
       urlHelpImage:'Provide a direct image URL (e.g. ends with jpg/png or a valid image link).', urlHelpVideo:'Supports YouTube/Vimeo or a direct video file URL (mp4/webm/ogg).', urlHelpLink:'Provide a page or file URL to open/download.', urlHelpGuide:'You can add an optional reference URL.', urlHelpArticle:'You can add an optional source/reference URL.',
       serverError:'Could not connect to the server. Make sure it is running and try again.', sessionExpired:'Your session expired. Please sign in again.', saveFailed:'Could not save the item on the server.', deleteFailed:'Could not delete the item.', loadFailed:'Could not load content from the server.', unauthorizedDelete:'You cannot delete this item because you do not own it.',
-      oauthNotConfigured:'OAuth provider linking is not configured on the server yet. Use email/password for now.',
+      oauthNotConfigured:'This provider is not enabled on the server yet. Use email and password, or ask the site owner to add the provider keys.',
+      oauthFailed:'Could not complete sign-in with the provider. Try again or use email and password.',
+      providerLoginSuccess:'Signed in with {provider} successfully.',
       noscript:'This site needs JavaScript enabled to show time, weather, prayer times, and manage content.'
     }
   };
@@ -583,9 +587,50 @@
     announce(t('logoutSuccess'));
   }
 
-  function handleProviderLogin(provider) {
-    // Real OAuth not configured yet on backend; be honest.
-    showAuthNotice(t('oauthNotConfigured') + (provider ? ' (' + provider + ')' : ''), 'error');
+  const PROVIDER_LABELS = { google: 'Google', microsoft: 'Microsoft', facebook: 'Facebook', yahoo: 'Yahoo', apple: 'Apple' };
+  function providerLabel(p) {
+    const key = String(p || '').toLowerCase();
+    return PROVIDER_LABELS[key] || String(p || '');
+  }
+
+  async function handleProviderLogin(provider) {
+    const p = String(provider || '').toLowerCase();
+    if (!p) return;
+    let enabled = false;
+    try {
+      const data = await api('/api/auth/providers', { method: 'GET' });
+      enabled = !!(data && data.providers && data.providers[p]);
+    } catch (e) {}
+    if (enabled) {
+      window.location.assign('/api/auth/oauth/' + encodeURIComponent(p) + '/start');
+      return;
+    }
+    showAuthNotice(t('oauthNotConfigured') + ' (' + providerLabel(p) + ')', 'error');
+  }
+
+  function handleOAuthReturn() {
+    const params = new URLSearchParams(window.location.search);
+    const success = params.get('oauth');
+    const error = params.get('oauth_error');
+    const provider = params.get('provider') || '';
+    if (!success && !error) return;
+    try {
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+    } catch (e) {}
+    if (success === 'success') {
+      refreshSession().then(() => {
+        announce(t('providerLoginSuccess', { provider: providerLabel(provider) }));
+      });
+      return;
+    }
+    if (error) {
+      const msg = error === 'not_configured'
+        ? (t('oauthNotConfigured') + ' (' + providerLabel(provider) + ')')
+        : t('oauthFailed');
+      openAuthModal();
+      showAuthNotice(msg, 'error');
+      announce(msg);
+    }
   }
 
   // ---------------------------
@@ -981,6 +1026,7 @@
     // initial loads
     updateFormForType();
     refreshSession().finally(() => { /* auth UI already updated */ });
+    handleOAuthReturn();
     loadPosts();
     // Load cached prayer first for quick paint
     const cachedPrayer = loadPrayerCache();

@@ -27,8 +27,17 @@ CREATE TABLE IF NOT EXISTS posts (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS oauth_accounts (
+  provider TEXT NOT NULL,
+  provider_user_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (provider, provider_user_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_oauth_accounts_user_id ON oauth_accounts(user_id);
 
 -- Seed posts (only inserted once thanks to fixed ids + OR IGNORE)
 INSERT OR IGNORE INTO posts (id, type, title, description, url, alt, author_name, owner_id, created_at) VALUES
