@@ -1,0 +1,12 @@
+name = "my-blog"
+main = "worker.js"
+compatibility_date = "2026-12-13"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "my-blog"
+database_id = "e6a229a2-03ef-40f9-9fbb-4e35601e634f"

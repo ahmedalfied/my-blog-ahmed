@@ -1,0 +1,43 @@
+-- D1 schema for the blog (SQLite compatible)
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS posts (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  url TEXT,
+  alt TEXT,
+  author_name TEXT,
+  owner_id TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+
+-- Seed posts (only inserted once thanks to fixed ids + OR IGNORE)
+INSERT OR IGNORE INTO posts (id, type, title, description, url, alt, author_name, owner_id, created_at) VALUES
+('post_seed_1', 'article', 'مرحباً بك في المدونة',
+ 'هذه مقالة تجريبية من الخادم. يمكنك تسجيل الدخول ثم إضافة مقالاتك وصورك وفيديوهاتك وروابطك وشروحاتك.\n\nالمدونة الآن مرتبطة بخادم فعلي وقاعدة بيانات دائمة.',
+ '', '', 'المدير', NULL, '2026-12-13T10:00:00.000Z'),
+('post_seed_2', 'guide', 'كيف تنشر محتوى؟',
+ '1. سجّل الدخول أو أنشئ حساباً.\n2. افتح قسم إضافة عنصر.\n3. اختر النوع وأدخل البيانات.\n4. اضغط نشر العنصر.\n\nسيتم حفظ العنصر في قاعدة بيانات الخادم.',
+ '', '', 'المدير', NULL, '2026-12-13T09:00:00.000Z'),
+('post_seed_3', 'link', 'مستودع المشروع على GitHub',
+ 'يمكنك تعديل هذا العنصر أو حذفه. الرابط يفتح مستودع المشروع على GitHub.',
+ 'https://github.com/ahmedalfied/my-blog-ahmed', '', 'المدير', NULL, '2026-12-13T08:00:00.000Z');

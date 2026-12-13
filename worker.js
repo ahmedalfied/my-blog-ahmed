@@ -1,0 +1,306 @@
+/**
+ * Cloudflare Workers backend for the blog (D1 database).
+ * Serves the JSON API under /api/*; static files are served by Workers Assets.
+ *
+ * Deploy: npx wrangler deploy
+ */
+const SESSION_DAYS = 14;
+
+function nowIso() { return new Date().toISOString(); }
+
+function toHex(bytes) {
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+function fromHex(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return out;
+}
+function randomHex(nBytes) {
+  return toHex(crypto.getRandomValues(new Uint8Array(nBytes)));
+}
+function uid(prefix = '') { return prefix + randomHex(16); }
+function normalizeEmail(email) { return String(email || '').trim().toLowerCase(); }
+function isValidEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+function cleanText(v, max = 5000) {
+  return String(v ?? '').replace(/\r\n/g, '\n').trim().slice(0, max);
+}
+function safeHttpUrl(v) {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
+  } catch {}
+  return '';
+}
+function httpError(statusCode, message) {
+  return Object.assign(new Error(message), { statusCode });
+}
+
+// ---- passwords (PBKDF2 via Web Crypto) ----
+async function pbkdf2(password, salt, iterations) {
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password), { name: 'PBKDF2' }, false, ['deriveBits']
+  );
+  return crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, keyMaterial, 256
+  );
+}
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iterations = 100000;
+  const bits = await pbkdf2(password, salt, iterations);
+  return `pbkdf2$${iterations}$${toHex(salt)}$${toHex(new Uint8Array(bits))}`;
+}
+async function verifyPassword(password, stored) {
+  try {
+    const [algo, iterStr, saltHex, hashHex] = String(stored || '').split('$');
+    if (algo !== 'pbkdf2' || !saltHex || !hashHex) return false;
+    const iterations = Number(iterStr) || 100000;
+    const actual = fromHex(hashHex);
+    const bits = await pbkdf2(password, fromHex(saltHex), iterations);
+    const expected = new Uint8Array(bits);
+    if (actual.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < actual.length; i++) diff |= actual[i] ^ expected[i];
+    return diff === 0;
+  } catch {
+    return false;
+  }
+}
+
+// ---- cookies ----
+function parseCookies(request) {
+  const header = request.headers.get('Cookie') || '';
+  const out = {};
+  header.split(';').forEach(part => {
+    const i = part.indexOf('=');
+    if (i === -1) return;
+    const k = part.slice(0, i).trim();
+    const v = part.slice(i + 1).trim();
+    if (k) {
+      try { out[k] = decodeURIComponent(v); } catch { out[k] = v; }
+    }
+  });
+  return out;
+}
+function cookieHeader(name, value, options = {}) {
+  const parts = [`${name}=${encodeURIComponent(value)}`];
+  parts.push(`Path=${options.path || '/'}`);
+  if (options.httpOnly !== false) parts.push('HttpOnly');
+  parts.push(`SameSite=${options.sameSite || 'Lax'}`);
+  if (options.maxAge !== undefined) parts.push(`Max-Age=${options.maxAge}`);
+  if (options.expires) parts.push(`Expires=${options.expires.toUTCString()}`);
+  if (options.secure) parts.push('Secure');
+  return parts.join('; ');
+}
+function clearSessionCookie(secure) {
+  return cookieHeader('sid', '', { maxAge: 0, expires: new Date(0), secure });
+}
+function makeSessionCookie(token, secure) {
+  return cookieHeader('sid', token, { maxAge: SESSION_DAYS * 24 * 60 * 60, secure });
+}
+
+function json(data, status = 200, extraHeaders = {}) {
+  const headers = new Headers({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  for (const [k, v] of Object.entries(extraHeaders)) headers.append(k, v);
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+async function readJson(request, limitBytes = 1024 * 1024) {
+  const text = await request.text();
+  if (!text) return {};
+  if (text.length > limitBytes) throw httpError(413, 'Payload too large');
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw httpError(400, 'Invalid JSON body');
+  }
+}
+
+// ---- db helpers ----
+async function getAuthUser(request, env) {
+  const cookies = parseCookies(request);
+  const token = cookies.sid;
+  if (!token) return null;
+  const row = await env.DB.prepare(
+    `SELECT s.token, s.expires_at, u.id AS user_id, u.name, u.email
+     FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token = ?`
+  ).bind(token).first();
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
+    return null;
+  }
+  return { token, user: { id: row.user_id, name: row.name, email: row.email } };
+}
+
+async function createSession(env, userId) {
+  const token = uid('sess_');
+  const createdAt = nowIso();
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await env.DB.prepare(
+    'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)'
+  ).bind(token, userId, createdAt, expiresAt).run();
+  return token;
+}
+
+function publicPost(row) {
+  return {
+    id: row.id,
+    type: row.type,
+    title: row.title,
+    description: row.description,
+    url: row.url || '',
+    alt: row.alt || '',
+    author: row.author_name || row.owner_name || '',
+    ownerId: row.owner_id || null,
+    ownerName: row.owner_name || '',
+    createdAt: row.created_at
+  };
+}
+
+async function handleApi(request, env, url) {
+  const method = request.method.toUpperCase();
+  const pathname = url.pathname;
+  const secure = url.protocol === 'https:';
+  const auth = await getAuthUser(request, env);
+
+  // ---- Auth ----
+  if (pathname === '/api/auth/register' && method === 'POST') {
+    const body = await readJson(request);
+    const name = cleanText(body.name, 80);
+    const email = normalizeEmail(body.email);
+    const password = String(body.password || '');
+    if (!name || !email || !password) return json({ error: 'يرجى تعبئة جميع الحقول المطلوبة.' }, 400);
+    if (!isValidEmail(email)) return json({ error: 'البريد الإلكتروني غير صالح.' }, 400);
+    if (password.length < 6) return json({ error: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.' }, 400);
+    const existing = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+    if (existing) return json({ error: 'يوجد حساب بهذا البريد الإلكتروني بالفعل.' }, 409);
+    const id = uid('usr_');
+    await env.DB.prepare(
+      'INSERT INTO users (id, name, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)'
+    ).bind(id, name, email, await hashPassword(password), nowIso()).run();
+    const token = await createSession(env, id);
+    return json({ user: { id, name, email } }, 201, { 'Set-Cookie': makeSessionCookie(token, secure) });
+  }
+
+  if (pathname === '/api/auth/login' && method === 'POST') {
+    const body = await readJson(request);
+    const email = normalizeEmail(body.email);
+    const password = String(body.password || '');
+    if (!email || !password) return json({ error: 'يرجى إدخال البريد الإلكتروني وكلمة المرور.' }, 400);
+    const row = await env.DB.prepare(
+      'SELECT id, name, email, password_hash FROM users WHERE email = ?'
+    ).bind(email).first();
+    if (!row || !(await verifyPassword(password, row.password_hash))) {
+      return json({ error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' }, 401);
+    }
+    const token = await createSession(env, row.id);
+    return json({ user: { id: row.id, name: row.name, email: row.email } }, 200, {
+      'Set-Cookie': makeSessionCookie(token, secure)
+    });
+  }
+
+  if (pathname === '/api/auth/logout' && method === 'POST') {
+    if (auth && auth.token) {
+      await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(auth.token).run();
+    }
+    return json({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie(secure) });
+  }
+
+  if (pathname === '/api/auth/me' && method === 'GET') {
+    return json({ user: auth ? auth.user : null });
+  }
+
+  // ---- Posts ----
+  if (pathname === '/api/posts' && method === 'GET') {
+    const { results } = await env.DB.prepare(
+      `SELECT p.id, p.type, p.title, p.description, p.url, p.alt, p.author_name,
+              p.owner_id, p.created_at, u.name AS owner_name
+       FROM posts p LEFT JOIN users u ON u.id = p.owner_id
+       ORDER BY datetime(p.created_at) DESC, p.rowid DESC`
+    ).all();
+    return json({ items: (results || []).map(publicPost) });
+  }
+
+  if (pathname === '/api/posts' && method === 'POST') {
+    if (!auth) return json({ error: 'يجب تسجيل الدخول أولاً لنشر المحتوى.' }, 401);
+    const body = await readJson(request);
+    const type = cleanText(body.type, 20).toLowerCase();
+    const allowed = new Set(['article', 'image', 'video', 'link', 'guide']);
+    if (!allowed.has(type)) return json({ error: 'نوع المحتوى غير صالح.' }, 400);
+    const title = cleanText(body.title, 160);
+    const description = cleanText(body.description, 10000);
+    const urlValue = safeHttpUrl(body.url);
+    const alt = cleanText(body.alt, 300);
+    const authorName = cleanText(body.author, 80) || auth.user.name;
+
+    if (!title) return json({ error: 'يرجى كتابة عنوان للعنصر.' }, 400);
+    if (!description) return json({ error: 'يرجى كتابة وصف أو نص للعنصر.' }, 400);
+    if ((type === 'image' || type === 'video' || type === 'link') && !urlValue) {
+      return json({ error: 'يرجى إدخال رابط مناسب لهذا النوع من العناصر.' }, 400);
+    }
+    if (cleanText(body.url, 2000) && !urlValue) {
+      return json({ error: 'الرابط غير صالح. استخدم http:// أو https:// فقط.' }, 400);
+    }
+    if (type === 'image' && !alt) {
+      return json({ error: 'يرجى كتابة نص بديل للصورة (مهم لإتاحة الوصول).' }, 400);
+    }
+
+    const id = uid('post_');
+    const createdAt = nowIso();
+    await env.DB.prepare(
+      `INSERT INTO posts (id, type, title, description, url, alt, author_name, owner_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, type, title, description, urlValue, alt, authorName, auth.user.id, createdAt).run();
+    return json({
+      item: publicPost({
+        id, type, title, description, url: urlValue, alt, author_name: authorName,
+        owner_id: auth.user.id, created_at: createdAt, owner_name: auth.user.name
+      })
+    }, 201);
+  }
+
+  const postMatch = pathname.match(/^\/api\/posts\/([A-Za-z0-9_\-]+)$/);
+  if (postMatch && method === 'DELETE') {
+    if (!auth) return json({ error: 'يجب تسجيل الدخول أولاً.' }, 401);
+    const postId = postMatch[1];
+    const post = await env.DB.prepare('SELECT id, owner_id FROM posts WHERE id = ?').bind(postId).first();
+    if (!post) return json({ error: 'العنصر غير موجود.' }, 404);
+    if (post.owner_id && post.owner_id !== auth.user.id) {
+      return json({ error: 'لا يمكنك حذف عنصر لا يملكه حسابك.' }, 403);
+    }
+    await env.DB.prepare('DELETE FROM posts WHERE id = ?').bind(postId).run();
+    return json({ ok: true });
+  }
+
+  // ---- Health ----
+  if (pathname === '/api/health' && method === 'GET') {
+    return json({ ok: true, time: nowIso() });
+  }
+
+  return json({ error: 'Not found' }, 404);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/')) {
+      try {
+        return await handleApi(request, env, url);
+      } catch (err) {
+        const status = err && err.statusCode ? err.statusCode : 500;
+        const message = status >= 500 ? 'حدث خطأ في الخادم.' : (err.message || 'Request error');
+        return json({ error: message }, status);
+      }
+    }
+    return env.ASSETS.fetch(request);
+  }
+};

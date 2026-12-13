@@ -6,7 +6,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "serve": "node server.js"
+    "serve": "node server.js",
+    "deploy:cf": "wrangler deploy",
+    "db:init:cf": "wrangler d1 execute my-blog --file=schema.sql --remote",
+    "tail:cf": "wrangler tail my-blog"
   },
   "engines": {
     "node": ">=24.0.0"

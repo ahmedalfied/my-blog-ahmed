@@ -14,7 +14,14 @@ _fix_q.js
 
 server.static.js
 _temp_*.txt
+.cf_token
+.wrangler/
+.dev.vars
+_w.out.txt
+_w.err.txt
 _fixhtml.js
 _patch.js
 _fix2.js
 _fix3.js
+
+.cf_token2

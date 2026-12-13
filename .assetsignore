@@ -1,0 +1,24 @@
+# Files that must NOT be served as static assets
+server.js
+worker.js
+schema.sql
+package.json
+package-lock.json
+render.yaml
+README.md
+.gitignore
+.gitattributes
+.node-version
+wrangler.toml
+data.db
+data.db-*
+_gh.*
+node_modules
+.wrangler
+.git
+.cf_token*
+.dev.vars
+_w.*.txt
+_tail.*.txt
+server.static.js
+*.sql
