@@ -32,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
 
 -- Seed posts (only inserted once thanks to fixed ids + OR IGNORE)
 INSERT OR IGNORE INTO posts (id, type, title, description, url, alt, author_name, owner_id, created_at) VALUES
-('post_seed_1', 'article', 'مرحباً بك في المدونة',
+('post_seed_1', 'article', 'مرحباً بك في مدونتي',
  'هذه مقالة تجريبية من الخادم. يمكنك تسجيل الدخول ثم إضافة مقالاتك وصورك وفيديوهاتك وروابطك وشروحاتك.\n\nالمدونة الآن مرتبطة بخادم فعلي وقاعدة بيانات دائمة.',
  '', '', 'المدير', NULL, '2026-12-13T10:00:00.000Z'),
 ('post_seed_2', 'guide', 'كيف تنشر محتوى؟',

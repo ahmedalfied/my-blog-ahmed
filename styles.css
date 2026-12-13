@@ -422,6 +422,19 @@ textarea:focus-visible,
   filter: drop-shadow(0 0 14px rgba(240, 194, 122, 0.2));
 }
 
+.brand-alt {
+  font-size: 0.62em;
+  font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+}
+.brand-alt::before {
+  content: "·";
+  margin-inline-end: 0.35em;
+  opacity: 0.6;
+}
+
 .site-tagline {
   margin: 0.55rem 0 0;
   color: var(--ink-muted);
