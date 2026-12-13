@@ -8,6 +8,6 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
-        value: "22.16.0"
+        value: "24.24.0"
       - key: HOST
         value: "0.0.0.0"
