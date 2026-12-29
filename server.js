@@ -2,10 +2,14 @@
  * Real backend for the blog (Node.js built-ins only).
  * - Serves static frontend (index.html, styles.css, app.js)
  * - JSON API for auth + posts
+ * - Email/password login with verification code (same flow as worker.js)
+ * - Google OAuth sign-in (/api/auth/oauth/google/start + callback)
  * - SQLite persistence (node:sqlite) in ./data.db
  *
  * Run: node server.js
- * Default: http://127.0.0.1:3000
+ * Default: http://localhost:3000
+ * Local secrets can be placed in .env or .dev.vars (both gitignored and never served):
+ *   OAUTH_GOOGLE_CLIENT_ID, OAUTH_GOOGLE_CLIENT_SECRET, PUBLIC_ORIGIN, MAIL_WEBHOOK_URL
  */
 const http = require('http');
 const fs = require('fs');
@@ -18,6 +22,29 @@ const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = __dirname;
 const DB_PATH = path.join(ROOT, 'data.db');
 const SESSION_DAYS = 14;
+const LOGIN_CODE_TTL_MIN = 10;
+
+function loadLocalEnvFile(fileName) {
+  try {
+    const content = fs.readFileSync(path.join(ROOT, fileName), 'utf8').replace(/^\uFEFF/, '');
+    for (const rawLine of content.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      const key = line.slice(0, eq).trim();
+      let val = line.slice(eq + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) && !process.env[key]) {
+        process.env[key] = val;
+      }
+    }
+  } catch {}
+}
+loadLocalEnvFile('.env');
+loadLocalEnvFile('.dev.vars');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -140,12 +167,32 @@ function cookieHeader(name, value, options = {}) {
   return parts.join('; ');
 }
 
-function clearSessionCookie() {
-  return cookieHeader('sid', '', { maxAge: 0, expires: new Date(0) });
+function clearSessionCookie(secure) {
+  return cookieHeader('sid', '', { maxAge: 0, expires: new Date(0), secure });
 }
 
-function makeSessionCookie(token) {
-  return cookieHeader('sid', token, { maxAge: SESSION_DAYS * 24 * 60 * 60 });
+function makeSessionCookie(token, secure) {
+  return cookieHeader('sid', token, { maxAge: SESSION_DAYS * 24 * 60 * 60, secure });
+}
+
+function oauthStateCookie(value, maxAge, secure) {
+  return cookieHeader('oauth_state', value, {
+    maxAge,
+    path: '/api/auth/oauth',
+    sameSite: 'Lax',
+    secure
+  });
+}
+
+function sendRedirect(res, location, cookies = []) {
+  const headers = {
+    Location: location,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  };
+  if (cookies.length) headers['Set-Cookie'] = cookies;
+  res.writeHead(302, headers);
+  res.end();
 }
 
 // ---------------------------
@@ -181,8 +228,26 @@ CREATE TABLE IF NOT EXISTS posts (
   created_at TEXT NOT NULL,
   FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE SET NULL
 );
+CREATE TABLE IF NOT EXISTS oauth_accounts (
+  provider TEXT NOT NULL,
+  provider_user_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (provider, provider_user_id)
+);
+CREATE TABLE IF NOT EXISTS login_codes (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  purpose TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  created_at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_oauth_accounts_user_id ON oauth_accounts(user_id);
+CREATE INDEX IF NOT EXISTS idx_login_codes_user ON login_codes(user_id, purpose, created_at DESC);
 `);
 
 const stmtFindUserByEmail = db.prepare('SELECT id, name, email, password_hash, created_at FROM users WHERE email = ?');
@@ -209,6 +274,12 @@ const stmtCreatePost = db.prepare(`
 `);
 const stmtDeletePost = db.prepare('DELETE FROM posts WHERE id = ?');
 const stmtCountPosts = db.prepare('SELECT COUNT(*) AS c FROM posts');
+const stmtFindOAuthAccount = db.prepare('SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?');
+const stmtCreateOAuthAccount = db.prepare('INSERT OR IGNORE INTO oauth_accounts (provider, provider_user_id, user_id, created_at) VALUES (?, ?, ?, ?)');
+const stmtInvalidateUserCodes = db.prepare("UPDATE login_codes SET consumed_at = ? WHERE user_id = ? AND purpose = 'login' AND consumed_at IS NULL");
+const stmtCreateLoginCode = db.prepare("INSERT INTO login_codes (id, user_id, code_hash, purpose, expires_at, consumed_at, created_at) VALUES (?, ?, ?, 'login', ?, NULL, ?)");
+const stmtFindLoginCode = db.prepare("SELECT id, user_id, code_hash, expires_at, consumed_at FROM login_codes WHERE id = ? AND purpose = 'login'");
+const stmtConsumeLoginCode = db.prepare('UPDATE login_codes SET consumed_at = ? WHERE id = ?');
 
 function cleanupSessions() {
   try { stmtDeleteExpiredSessions.run(nowIso()); } catch {}
@@ -238,6 +309,134 @@ function createSession(userId) {
 
 function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email };
+}
+
+// ---------------------------
+// OAuth provider (Google only — mirrors worker.js)
+// ---------------------------
+const OAUTH_PROVIDERS = {
+  google: {
+    label: 'Google',
+    authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenUrl: 'https://oauth2.googleapis.com/token',
+    userinfoUrl: 'https://openidconnect.googleapis.com/v1/userinfo',
+    scope: 'openid email profile',
+    extraAuth: { prompt: 'select_account', access_type: 'online' }
+  }
+};
+
+function oauthConfig(provider) {
+  const base = OAUTH_PROVIDERS[provider];
+  if (!base) return null;
+  const prefix = 'OAUTH_' + provider.toUpperCase() + '_';
+  const clientId = String(process.env[prefix + 'CLIENT_ID'] || '').trim();
+  const clientSecret = String(process.env[prefix + 'CLIENT_SECRET'] || '').trim();
+  return Object.assign({}, base, {
+    provider,
+    clientId,
+    clientSecret,
+    enabled: Boolean(clientId && clientSecret)
+  });
+}
+
+function oauthAvailability() {
+  const out = {};
+  for (const p of Object.keys(OAUTH_PROVIDERS)) {
+    const cfg = oauthConfig(p);
+    out[p] = Boolean(cfg && cfg.enabled);
+  }
+  return out;
+}
+
+async function exchangeOAuthCode(cfg, code, redirectUri) {
+  const form = new URLSearchParams({
+    grant_type: 'authorization_code',
+    code,
+    client_id: cfg.clientId,
+    client_secret: cfg.clientSecret,
+    redirect_uri: redirectUri
+  });
+  const res = await fetch(cfg.tokenUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    body: form.toString()
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || !data.access_token) throw new Error('token_exchange_failed');
+  return data;
+}
+
+async function fetchOAuthProfile(cfg, accessToken) {
+  const res = await fetch(cfg.userinfoUrl, {
+    headers: { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' }
+  });
+  if (!res.ok) throw new Error('profile_fetch_failed');
+  return res.json();
+}
+
+function signInWithOAuthProfile(provider, profile) {
+  const sub = String(profile.sub || profile.id || '').trim();
+  if (!sub) throw new Error('profile_missing_id');
+  let email = normalizeEmail(profile.email || '');
+  if (email && !isValidEmail(email)) email = '';
+  const name = cleanText(profile.name || profile.given_name || '', 80) || (email ? email.split('@')[0] : provider);
+
+  const account = stmtFindOAuthAccount.get(provider, sub);
+  let userId;
+  if (account) {
+    userId = account.user_id;
+  } else {
+    if (!email) email = provider + '.' + sub + '@users.noreply.local';
+    const existing = stmtFindUserByEmail.get(email);
+    if (existing) {
+      userId = existing.id;
+    } else {
+      userId = uid('usr_');
+      stmtCreateUser.run(userId, name, email, '', nowIso());
+    }
+    stmtCreateOAuthAccount.run(provider, sub, userId, nowIso());
+  }
+  return { userId, name, email };
+}
+
+// ---------------------------
+// Email login verification code (mirrors worker.js)
+// ---------------------------
+function maskEmail(email) {
+  const e = String(email || '');
+  const at = e.indexOf('@');
+  if (at <= 1) return '***' + (at >= 0 ? e.slice(at) : '');
+  return e.slice(0, 1) + '***' + e.slice(at - 1);
+}
+function makeLoginCode() {
+  return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+}
+function hashLoginCode(code, challengeId) {
+  return crypto.createHash('sha256').update(String(challengeId) + ':' + String(code)).digest('hex');
+}
+async function createLoginChallenge(userId, email) {
+  stmtInvalidateUserCodes.run(nowIso(), userId);
+  const code = makeLoginCode();
+  const id = uid('lc_');
+  const createdAt = nowIso();
+  const expiresAt = new Date(Date.now() + LOGIN_CODE_TTL_MIN * 60 * 1000).toISOString();
+  stmtCreateLoginCode.run(id, userId, hashLoginCode(code, id), expiresAt, createdAt);
+
+  let delivered = false;
+  let delivery = 'none';
+  const webhook = String(process.env.MAIL_WEBHOOK_URL || '').trim();
+  if (webhook) {
+    try {
+      const r = await fetch(webhook, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: email, subject: 'رمز الدخول / Login code', code, expiresInMinutes: LOGIN_CODE_TTL_MIN })
+      });
+      delivered = r.ok;
+      delivery = delivered ? 'webhook' : 'webhook_failed';
+    } catch { delivery = 'webhook_failed'; }
+  }
+  return { challengeId: id, expiresAt, maskedEmail: maskEmail(email), code, delivered, delivery };
 }
 
 function publicPost(row) {
@@ -276,7 +475,79 @@ seedPostsIfEmpty();
 async function handleApi(req, res, url) {
   const method = req.method.toUpperCase();
   const pathname = url.pathname;
+  const secure = url.protocol === 'https:' || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
   const auth = getAuthUser(req);
+
+  // OAuth
+  if (pathname === '/api/auth/providers' && method === 'GET') {
+    return sendJson(res, 200, { providers: oauthAvailability() });
+  }
+
+  const oauthMatch = pathname.match(/^\/api\/auth\/oauth\/([a-z]+)\/(start|callback)$/);
+  if (oauthMatch) {
+    const provider = oauthMatch[1];
+    const step = oauthMatch[2];
+    const cfg = oauthConfig(provider);
+    if (!cfg) return sendJson(res, 404, { error: 'Unknown OAuth provider' });
+
+    const base = String(process.env.PUBLIC_ORIGIN || url.origin).replace(/\/+$/, '');
+    const redirectUri = base + '/api/auth/oauth/' + provider + '/callback';
+
+    if (!cfg.enabled) {
+      return sendRedirect(res, base + '/?oauth_error=not_configured&provider=' + encodeURIComponent(provider));
+    }
+
+    if (step === 'start') {
+      if (method !== 'GET') return sendJson(res, 405, { error: 'Method not allowed' });
+      const state = crypto.randomBytes(16).toString('hex');
+      const params = new URLSearchParams({
+        client_id: cfg.clientId,
+        redirect_uri: redirectUri,
+        response_type: 'code',
+        scope: cfg.scope,
+        state
+      });
+      if (cfg.extraAuth) {
+        for (const [k, v] of Object.entries(cfg.extraAuth)) params.set(k, v);
+      }
+      return sendRedirect(res, cfg.authorizeUrl + '?' + params.toString(), [
+        oauthStateCookie(provider + '.' + state, 600, secure)
+      ]);
+    }
+
+    // callback
+    if (method !== 'GET') return sendJson(res, 405, { error: 'Method not allowed' });
+    const providerError = url.searchParams.get('error');
+    if (providerError) {
+      return sendRedirect(res, base + '/?oauth_error=denied&provider=' + encodeURIComponent(provider));
+    }
+    const code = String(url.searchParams.get('code') || '');
+    const state = String(url.searchParams.get('state') || '');
+    const saved = String(parseCookies(req).oauth_state || '');
+    const dot = saved.indexOf('.');
+    const savedProvider = dot === -1 ? '' : saved.slice(0, dot);
+    const savedState = dot === -1 ? '' : saved.slice(dot + 1);
+    if (!code || !savedState || savedProvider !== provider || savedState !== state) {
+      return sendRedirect(res, base + '/?oauth_error=state&provider=' + encodeURIComponent(provider), [
+        oauthStateCookie('', 0, secure)
+      ]);
+    }
+
+    try {
+      const tokens = await exchangeOAuthCode(cfg, code, redirectUri);
+      const profile = await fetchOAuthProfile(cfg, tokens.access_token);
+      const oauthUser = signInWithOAuthProfile(provider, profile);
+      const token = createSession(oauthUser.userId);
+      return sendRedirect(res, base + '/?oauth=success&provider=' + encodeURIComponent(provider), [
+        makeSessionCookie(token, secure),
+        oauthStateCookie('', 0, secure)
+      ]);
+    } catch {
+      return sendRedirect(res, base + '/?oauth_error=failed&provider=' + encodeURIComponent(provider), [
+        oauthStateCookie('', 0, secure)
+      ]);
+    }
+  }
 
   // Auth
   if (pathname === '/api/auth/register' && method === 'POST') {
@@ -291,7 +562,7 @@ async function handleApi(req, res, url) {
     const id = uid('usr_');
     stmtCreateUser.run(id, name, email, hashPassword(password), nowIso());
     const token = createSession(id);
-    return sendJson(res, 201, { user: { id, name, email } }, { 'Set-Cookie': makeSessionCookie(token) });
+    return sendJson(res, 201, { user: { id, name, email } }, { 'Set-Cookie': makeSessionCookie(token, secure) });
   }
 
   if (pathname === '/api/auth/login' && method === 'POST') {
@@ -303,15 +574,44 @@ async function handleApi(req, res, url) {
     if (!row || !verifyPassword(password, row.password_hash)) {
       return sendJson(res, 401, { error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' });
     }
-    const token = createSession(row.id);
-    return sendJson(res, 200, { user: publicUser(row) }, { 'Set-Cookie': makeSessionCookie(token) });
+    const challenge = await createLoginChallenge(row.id, row.email);
+    const resp = {
+      status: 'code_required',
+      challengeId: challenge.challengeId,
+      expiresAt: challenge.expiresAt,
+      maskedEmail: challenge.maskedEmail,
+      delivery: challenge.delivery
+    };
+    if (!challenge.delivered) resp.devCode = challenge.code;
+    return sendJson(res, 200, resp);
+  }
+
+  if (pathname === '/api/auth/verify-code' && method === 'POST') {
+    const body = await readBody(req);
+    const challengeId = cleanText(body.challengeId, 120);
+    const code = cleanText(body.code, 20).replace(/\s+/g, '');
+    if (!challengeId || !code) return sendJson(res, 400, { error: 'يرجى إدخال رمز التفعيل.' });
+    const row = stmtFindLoginCode.get(challengeId);
+    if (!row) return sendJson(res, 400, { error: 'رمز التفعيل غير صالح. حاول تسجيل الدخول مرة أخرى.' });
+    if (row.consumed_at) return sendJson(res, 400, { error: 'تم استخدام هذا الرمز بالفعل. اطلب رمزاً جديداً.' });
+    if (new Date(row.expires_at).getTime() <= Date.now()) {
+      return sendJson(res, 400, { error: 'انتهت صلاحية الرمز. سجّل الدخول مرة أخرى لطلب رمز جديد.' });
+    }
+    if (hashLoginCode(code, challengeId) !== row.code_hash) {
+      return sendJson(res, 401, { error: 'رمز التفعيل غير صحيح.' });
+    }
+    stmtConsumeLoginCode.run(nowIso(), challengeId);
+    const user = stmtFindUserById.get(row.user_id);
+    if (!user) return sendJson(res, 404, { error: 'الحساب غير موجود.' });
+    const token = createSession(user.id);
+    return sendJson(res, 200, { user: publicUser(user) }, { 'Set-Cookie': makeSessionCookie(token, secure) });
   }
 
   if (pathname === '/api/auth/logout' && method === 'POST') {
     if (auth && auth.token) {
       try { stmtDeleteSession.run(auth.token); } catch {}
     }
-    return sendJson(res, 200, { ok: true }, { 'Set-Cookie': clearSessionCookie() });
+    return sendJson(res, 200, { ok: true }, { 'Set-Cookie': clearSessionCookie(secure) });
   }
 
   if (pathname === '/api/auth/me' && method === 'GET') {
@@ -383,11 +683,32 @@ async function handleApi(req, res, url) {
 // Static file serving
 // ---------------------------
 function safePath(urlPath) {
-  const decoded = decodeURIComponent((urlPath || '/').split('?')[0].split('#')[0]);
+  let decoded;
+  try { decoded = decodeURIComponent((urlPath || '/').split('?')[0].split('#')[0]); } catch { return null; }
   const rel = decoded === '/' ? '/index.html' : decoded;
   const full = path.normalize(path.join(ROOT, rel));
-  if (!full.startsWith(ROOT)) return null;
+  if (full !== ROOT && !full.startsWith(ROOT + path.sep)) return null;
   return full;
+}
+
+// Never serve backend source, secrets, databases, dotfiles, or tooling files
+const BLOCKED_STATIC_BASENAMES = new Set([
+  'server.js', 'worker.js', 'server.static.js', 'package.json', 'package-lock.json',
+  'render.yaml', 'wrangler.toml', 'readme.md'
+]);
+
+function isBlockedStaticPath(filePath) {
+  const rel = path.relative(ROOT, filePath);
+  const segments = rel.split(path.sep).map(s => s.toLowerCase());
+  for (const seg of segments) {
+    if (!seg) continue;
+    if (seg.startsWith('.') || seg === 'node_modules') return true;
+  }
+  const base = segments[segments.length - 1] || '';
+  if (BLOCKED_STATIC_BASENAMES.has(base)) return true;
+  if (base.startsWith('data.db') || base.endsWith('.sql') || base.endsWith('.log')) return true;
+  if (base.startsWith('_gh.') || base.startsWith('_w.') || base.startsWith('_tail.')) return true;
+  return false;
 }
 
 function serveStatic(req, res, url) {
@@ -402,9 +723,7 @@ function serveStatic(req, res, url) {
   fs.stat(filePath, (err, stat) => {
     let target = filePath;
     if (!err && stat.isDirectory()) target = path.join(filePath, 'index.html');
-    // prevent serving source/db files
-    const base = path.basename(target).toLowerCase();
-    if (base === 'data.db' || base === 'server.js' || base === 'server.static.js' || base === '.env' || base.startsWith('.git')) {
+    if (isBlockedStaticPath(target)) {
       return sendText(res, 404, 'Not found');
     }
 
@@ -445,6 +764,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Blog server (with real backend) running at http://${HOST}:${PORT}`);
+  console.log(`Blog server (with real backend) running at http://localhost:${PORT}`);
   console.log(`Database: ${DB_PATH}`);
+  const avail = oauthAvailability();
+  console.log(`Google OAuth: ${avail.google ? 'enabled' : 'not configured (add OAUTH_GOOGLE_CLIENT_ID and OAUTH_GOOGLE_CLIENT_SECRET to .dev.vars or .env)'}`);
 });

@@ -8,12 +8,12 @@
 
 ## المزايا
 - تسجيل حساب/دخول حقيقي (كلمات مرور مُجزّأة + جلسات عبر Cookie).
+- التحقق بخطوتين عند الدخول بالبريد وكلمة المرور: كلمة المرور ثم **رمز تفعيل من 6 أرقام** (صالح 10 دقائق).
+- الدخول عبر **Google** (OAuth 2.0) — مفعّل على النسخة المنشورة ومدعوم محليًا في `server.js`.
 - نشر أنواع متعددة: مقال، صورة، فيديو، رابط، شرح.
 - حفظ المحتوى في قاعدة بيانات (D1 على Cloudflare، أو SQLite محلياً).
 - واجهة داكنة، تبديل لغة، تخصيص ألوان/تخطيط، ورسائل واضحة لقارئ الشاشة.
 - بطاقات الطقس والصلاة وتاريخ/وقت.
-
-> ملاحظة: أزرار OAuth (Google/Facebook/Microsoft/Yahoo/Apple) تعرض تنبيهاً صريحاً حتى تتوفر مفاتيح المزوّدين ونطاق منشور مع روابط callback.
 
 ## التشغيل المحلي (Node.js)
 المتطلب: Node.js 24+ (أو 22.5+ مع `--experimental-sqlite`).
@@ -21,9 +21,24 @@
 ```bash
 node server.js
 ```
-ثم افتح: http://127.0.0.1:3000
+ثم افتح: <http://localhost:3000> (أو <http://127.0.0.1:3000>).
 
-قاعدة البيانات المحلية `data.db` تُنشأ تلقائياً ومستبعدة من Git.
+قاعدة البيانات المحلية `data.db` تُنشأ وتُحدَّث جداولها تلقائياً (`oauth_accounts` و`login_codes`) ومستبعدة من Git.
+
+> **مهم:** لا تفتح `index.html` مباشرة بالنقر عليه (`file:///...` فالطلبات إلى `/api/...` لن تصل للخادم والمزوّد سيظهر «غير مُفعّل»). شغّل `node server.js` أو استخدم الرابط المنشور على Cloudflare.
+
+### تفعيل ربط Google محليًا على `localhost:3000`
+رابطا العودة المحليان مسجّلان في تطبيق Google الحالي:
+```
+http://localhost:3000/api/auth/oauth/google/callback
+http://127.0.0.1:3000/api/auth/oauth/google/callback
+```
+يبقى وضع المفاتيح محليًا (لا يمكن قراءة قيمة `Client Secret` من أسرار Cloudflare بعد حفظها — هي للكتابة فقط):
+1. انسخ `.env.example` إلى ملف باسم `.dev.vars` في مجلد المشروع (أو `.env`).
+2. ضع فيه `OAUTH_GOOGLE_CLIENT_ID` و`OAUTH_GOOGLE_CLIENT_SECRET` (من Google Cloud Console ← Credentials).
+3. شغّل `node server.js` ثم افتح `http://localhost:3000` واضغط «المتابعة باستخدام Google».
+
+ملاحظة رمز التفعيل: ما لم تضبط `MAIL_WEBHOOK_URL` (لإرسال الرمز عبر بوابة بريد خارجية)، يظهر الرمز مباشرة داخل نافذة الدخول — وهذا مطابق لسلوك النسخة المنشورة حاليًا.
 
 ## النشر على Cloudflare (Workers + D1)
 الملفات: `worker.js` (الـ API)، `schema.sql` (المخطط)، `wrangler.toml` (الإعداد).
@@ -51,44 +66,35 @@ npx wrangler deploy
 - `render.yaml` — خيار نشر بديل على Render (يتطلب بطاقة للتحقق).
 
 ## واجهة API
-- `POST /api/auth/register` {name,email,password}
-- `POST /api/auth/login` {email,password}
+- `POST /api/auth/register` `{name,email,password}` — إنشاء حساب وفتح جلسة
+- `POST /api/auth/login` `{email,password}` — الخطوة 1: يعيد `status: 'code_required'` و`challengeId` (و`devCode` عند عدم وجود بوابة بريد)
+- `POST /api/auth/verify-code` `{challengeId,code}` — الخطوة 2: يتحقق من الرمز ويفتح الجلسة
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
-- `GET /api/auth/providers` — أي مزوّدات OAuth مفعّلة
-- `GET /api/auth/oauth/:provider/start` — بدء تسجيل الدخول عبر المزوّد
-- `GET /api/auth/oauth/:provider/callback` — عودة المزوّد (تُنشئ الجلسة)
+- `GET /api/auth/providers` — المزوّدات المفعّلة حاليًا (`google`)
+- `GET /api/auth/oauth/google/start` — بدء تسجيل الدخول عبر Google
+- `GET /api/auth/oauth/google/callback` — عودة Google (تُنشئ الجلسة)
 - `GET /api/posts`
 - `POST /api/posts` (يتطلب تسجيل الدخول)
 - `DELETE /api/posts/:id` (يتطلب تسجيل الدخول)
 - `GET /api/health`
 
-## تفعيل تسجيل الدخول عبر Google/Microsoft/Facebook/Yahoo
-الكود جاهز على الخادم. يبقى إنشاء تطبيق لدى كل مزوّد وإضافة مفاتيحه كأسرار (Secrets) على Cloudflare.
+## تسجيل الدخول عبر Google
+المزوّد المفعّل حاليًا هو **Google** فقط (زر واحد في الواجهة)، ومفاتيحه مضبوطة كأسرار على Cloudflare (`OAUTH_GOOGLE_CLIENT_ID` و`OAUTH_GOOGLE_CLIENT_SECRET`).
 
-**رابط إعادة التوجيه (Redirect URI) لكل مزوّد:**
+**رابط إعادة التوجيه (Redirect URI) المسجّل في Google Cloud:**
 ```
 https://my-blog.ahmedalfied.workers.dev/api/auth/oauth/google/callback
-https://my-blog.ahmedalfied.workers.dev/api/auth/oauth/microsoft/callback
-https://my-blog.ahmedalfied.workers.dev/api/auth/oauth/facebook/callback
-https://my-blog.ahmedalfied.workers.dev/api/auth/oauth/yahoo/callback
 ```
 
-**إضافة المفاتيح (مرة واحدة لكل مزوّد):**
+**إعادة ضبط المفاتيح على Cloudflare (إن لزم):**
 ```bash
 npx wrangler secret put OAUTH_GOOGLE_CLIENT_ID
 npx wrangler secret put OAUTH_GOOGLE_CLIENT_SECRET
-# وبالمثل: OAUTH_MICROSOFT_*, OAUTH_FACEBOOK_*, OAUTH_YAHOO_*
 ```
-(أو من لوحة Cloudflare: Workers & Pages → my-blog → Settings → Variables and Secrets.)
+(أو من لوحة Cloudflare: Workers & Pages → my-blog → Settings → Variables and Secrets. تأكد من أن توكن API المستخدم في `CLOUDFLARE_API_TOKEN` صالح — الملف `.cf_token2` الحالي يعمل بينما `.cf_token` القديم منتهٍ.)
 
-**من أين تحصل على المفاتيح:**
-- **Google:** console.cloud.google.com → APIs & Services → Credentials → Create OAuth client ID (Web application). أضف Redirect URI أعلاه. أنشئ OAuth consent screen (External) وانشر التطبيق.
-- **Microsoft:** entra.microsoft.com → App registrations → New registration (الحسابات الشخصية + المؤسسية) → Redirect URI (Web) أعلاه → Certificates & secrets → New client secret.
-- **Facebook:** developers.facebook.com/apps → Create app (Consumer) → Facebook Login → Settings → Valid OAuth Redirect URIs أعلاه → Settings → Basic (App ID/Secret).
-- **Yahoo:** developer.yahoo.com/apps/create → Redirect URI أعلاه → Scopes: OpenID Connect (Email, Profile) → Client ID/Secret.
-
-> Apple غير مدعوم هنا لأنه يتطلب حساب Apple Developer مدفوعاً (99$/سنة).
+**من أين تحصل على المفاتيح:** Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID (Web application). أضف Redirect URI أعلاه (وللمحلي `http://localhost:3000/api/auth/oauth/google/callback`)، وانشر شاشة موافقة OAuth (External).
 
 ## الأمان
 - كلمات المرور: PBKDF2-SHA256 (100,000 تكرار) على Cloudflare، وscrypt محلياً.

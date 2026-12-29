@@ -113,10 +113,10 @@
       aboutCard3Title:'التخصيص والحساب', aboutCard3Text:'يمكنك تغيير اللغة واللون والتخطيط. الحساب والمحتوى محفوظان على الخادم.',
       footerCopy:'© ' + new Date().getFullYear() + ' مدونتي. تصميم بسيط ومتوافق مع NVDA.', footerNote:'متصل بخادم فعلي لحفظ الحسابات والمحتوى.', footerLang:'اللغة', footerLangLabel:'اللغة', footerBy:'يعمل بخادم Node.js وقاعدة بيانات SQLite.', footerSmall:'المحتوى والحساب محفوظان على الخادم. إعدادات المظهر محفوظة محلياً.', footerText:'© ' + new Date().getFullYear() + ' مدونتي. تصميم بسيط ومتوافق مع NVDA.',
       backToTop:'العودة للأعلى',
-      modalTitle:'تسجيل الدخول / إنشاء حساب', modalClose:'إغلاق', closeBtn:'إغلاق',
-      modalIntro:'استخدم حساباً بالبريد الإلكتروني وكلمة المرور (حقيقي على الخادم).', authLead:'استخدم حساب بريد إلكتروني وكلمة مرور. يتم الحفظ والمصادقة على الخادم.',
-      modalOAuthNote:'يمكنك المتابعة باستخدام Google أو Microsoft أو Facebook أو Yahoo إذا كان المزوّد مُفعّلاً، أو استخدم البريد وكلمة المرور أدناه.', authNote:'تسجيل الدخول عبر المزوّدات يحتاج إعداد تطبيق ومفاتيح (Client ID/Secret) لدى كل مزوّد. Apple يتطلب حساب مطوّر مدفوعاً.',
-      authOr:'أو', orText:'أو', continueWith:'المتابعة باستخدام',
+      modalTitle:'تسجيل الدخول', modalClose:'إغلاق', closeBtn:'إغلاق',
+      modalIntro:'سجّل الدخول بالبريد الإلكتروني وكلمة المرور ثم أدخل رمز التفعيل.', authLead:'سجّل الدخول بالبريد الإلكتروني وكلمة المرور، ثم أدخل رمز التفعيل لإكمال الدخول إلى الخدمة.',
+      modalOAuthNote:'يمكنك أيضاً الدخول عبر Google.', authNote:'بعد إدخال كلمة المرور سيُطلب منك رمز تفعيل لإكمال الدخول. يمكنك أيضاً استخدام Google.',
+      authOr:'أو', orText:'أو', continueWith:'المتابعة باستخدام', codeLabel:'رمز التفعيل', codeSentHint:'تم إنشاء رمز تفعيل لحسابك ({email}). أدخله أدناه لإكمال الدخول.', devCodeHint:'رمزك هو:', codeSentNotice:'أدخل رمز التفعيل لحساب {email} لإكمال الدخول.', verifySubmit:'تأكيد الدخول', backToLogin:'رجوع', codeExpired:'انتهت الجلسة المؤقتة. سجّل الدخول مرة أخرى.', codeInvalid:'رمز التفعيل غير صحيح.', codeRequired:'يرجى إدخال رمز التفعيل.',
       tabLogin:'تسجيل الدخول', tabRegister:'إنشاء حساب', loginTab:'تسجيل الدخول', registerTab:'إنشاء حساب',
       emailLabel:'البريد الإلكتروني', passwordLabel:'كلمة المرور', nameLabel:'الاسم', passwordHint:'6 أحرف على الأقل.', passwordHelp:'6 أحرف على الأقل.', loginSubmit:'دخول', registerSubmit:'إنشاء الحساب',
       tipsTitle:'ملاحظات سريعة', tip1:'متوافق مع قارئ الشاشة NVDA', tip2:'واجهة قابلة للتخصيص', tip3:'حساب ونشر عبر خادم فعلي', tip4:'يمكنك تغيير اللغة من أسفل الصفحة', tip5:'إعدادات المظهر تُحفظ على هذا الجهاز',
@@ -132,8 +132,8 @@
       urlLabelImage:'رابط الصورة', urlLabelVideo:'رابط الفيديو', urlLabelLink:'رابط الملف/الموقع', urlLabelGuide:'رابط مرجعي (اختياري)', urlLabelArticle:'رابط مرتبط (اختياري)',
       urlHelpImage:'ضع رابطاً مباشراً للصورة (مثلاً ينتهي بـ jpg/png أو رابط صورة صالح).', urlHelpVideo:'يدعم يوتيوب/فيميو أو رابط ملف فيديو مباشر (mp4/webm/ogg).', urlHelpLink:'ضع رابط صفحة أو ملف للتحميل/الفتح.', urlHelpGuide:'يمكنك إضافة رابط مرجعي اختياري.', urlHelpArticle:'يمكنك إضافة رابط مصدر أو مرجع اختياري.',
       serverError:'حدث خطأ في الاتصال بالخادم. تأكد أن الخادم يعمل ثم حاول مرة أخرى.', sessionExpired:'انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى.', saveFailed:'تعذر حفظ العنصر على الخادم.', deleteFailed:'تعذر حذف العنصر.', loadFailed:'تعذر تحميل المحتوى من الخادم.', unauthorizedDelete:'لا يمكنك حذف هذا العنصر لأنك لست صاحبه.',
-      oauthNotConfigured:'هذا المزوّد غير مُفعّل بعد على الخادم. استخدم البريد وكلمة المرور، أو اطلب من مدير الموقع إضافة مفاتيح المزوّد.',
-      oauthFailed:'تعذر إكمال تسجيل الدخول عبر المزوّد. حاول مرة أخرى أو استخدم البريد وكلمة المرور.',
+      oauthNotConfigured:'هذا المزوّد غير مُفعّل حالياً. استخدم البريد الإلكتروني وكلمة المرور.',
+      oauthFailed:'تعذر إكمال تسجيل الدخول عبر Google. حاول مرة أخرى أو استخدم البريد وكلمة المرور.',
       providerLoginSuccess:'تم تسجيل الدخول عبر {provider} بنجاح.',
       noscript:'يحتاج هذا الموقع إلى تفعيل JavaScript لعرض الوقت والطقس ومواقيت الصلاة وإدارة المحتوى.'
     },
@@ -193,10 +193,10 @@
       aboutCard3Title:'Customization & account', aboutCard3Text:'Change language, color, and layout. The publishing account and content are stored on the server.',
       footerCopy:'© ' + new Date().getFullYear() + ' My Blog. Simple and NVDA-friendly design.', footerNote:'Connected to a real backend for accounts and content.', footerLang:'Language', footerLangLabel:'Language', footerBy:'Runs on Node.js with a SQLite database.', footerSmall:'Content and accounts are stored on the server. Appearance settings are stored locally.', footerText:'© ' + new Date().getFullYear() + ' My Blog. Simple and NVDA-friendly design.',
       backToTop:'Back to top',
-      modalTitle:'Sign in / Create account', modalClose:'Close', closeBtn:'Close',
-      modalIntro:'Use an email and password account (real server authentication).', authLead:'Use an email and password account. Authentication is handled by the server.',
-      modalOAuthNote:'You can continue with Google, Microsoft, Facebook, or Yahoo when that provider is enabled, or use email and password below.', authNote:'Provider sign-in requires an app and keys (Client ID/Secret) from each provider. Apple requires a paid developer account.',
-      authOr:'or', orText:'or', continueWith:'Continue with',
+      modalTitle:'Sign in', modalClose:'Close', closeBtn:'Close',
+      modalIntro:'Sign in with your email and password, then enter the verification code.', authLead:'Sign in with your email and password, then enter the verification code to access the service.',
+      modalOAuthNote:'You can also sign in with Google.', authNote:'After entering your password, a verification code will be required to complete sign-in. You can also use Google.',
+      authOr:'or', orText:'or', continueWith:'Continue with', codeLabel:'Verification code', codeSentHint:'A verification code was created for your account ({email}). Enter it below to complete sign-in.', devCodeHint:'Your code is:', codeSentNotice:'Enter the verification code for {email} to complete sign-in.', verifySubmit:'Confirm sign-in', backToLogin:'Back', codeExpired:'Temporary session expired. Please sign in again.', codeInvalid:'Incorrect verification code.', codeRequired:'Please enter the verification code.',
       tabLogin:'Sign in', tabRegister:'Create account', loginTab:'Sign in', registerTab:'Create account',
       emailLabel:'Email', passwordLabel:'Password', nameLabel:'Name', passwordHint:'At least 6 characters.', passwordHelp:'At least 6 characters.', loginSubmit:'Sign in', registerSubmit:'Create account',
       tipsTitle:'Quick notes', tip1:'NVDA screen-reader friendly', tip2:'Customizable interface', tip3:'Real server-backed account & publishing', tip4:'You can change language at the bottom of the page', tip5:'Appearance settings are saved on this device',
@@ -212,8 +212,8 @@
       urlLabelImage:'Image URL', urlLabelVideo:'Video URL', urlLabelLink:'File/page URL', urlLabelGuide:'Reference URL (optional)', urlLabelArticle:'Related URL (optional)',
       urlHelpImage:'Provide a direct image URL (e.g. ends with jpg/png or a valid image link).', urlHelpVideo:'Supports YouTube/Vimeo or a direct video file URL (mp4/webm/ogg).', urlHelpLink:'Provide a page or file URL to open/download.', urlHelpGuide:'You can add an optional reference URL.', urlHelpArticle:'You can add an optional source/reference URL.',
       serverError:'Could not connect to the server. Make sure it is running and try again.', sessionExpired:'Your session expired. Please sign in again.', saveFailed:'Could not save the item on the server.', deleteFailed:'Could not delete the item.', loadFailed:'Could not load content from the server.', unauthorizedDelete:'You cannot delete this item because you do not own it.',
-      oauthNotConfigured:'This provider is not enabled on the server yet. Use email and password, or ask the site owner to add the provider keys.',
-      oauthFailed:'Could not complete sign-in with the provider. Try again or use email and password.',
+      oauthNotConfigured:'This provider is not enabled. Use email and password.',
+      oauthFailed:'Could not complete sign-in with Google. Try again or use email and password.',
       providerLoginSuccess:'Signed in with {provider} successfully.',
       noscript:'This site needs JavaScript enabled to show time, weather, prayer times, and manage content.'
     }
@@ -544,20 +544,86 @@
     updateAuthUI();
   }
 
+  let pendingLoginChallenge = null;
+
+  function showVerifyStep(challenge) {
+    pendingLoginChallenge = challenge;
+    const loginForm = $('login-form');
+    const verifyForm = $('verify-code-form');
+    const hint = $('verify-code-hint');
+    if (loginForm) loginForm.hidden = true;
+    if (verifyForm) verifyForm.hidden = false;
+    if (hint) {
+      const base = t('codeSentHint', { email: (challenge && challenge.maskedEmail) || '' });
+      hint.textContent = (challenge && challenge.devCode)
+        ? (base + ' ' + t('devCodeHint') + ' ' + challenge.devCode)
+        : base;
+    }
+    const codeInput = $('login-code');
+    if (codeInput) { codeInput.value = ''; codeInput.focus(); }
+  }
+
+  function showLoginStep() {
+    pendingLoginChallenge = null;
+    const loginForm = $('login-form');
+    const verifyForm = $('verify-code-form');
+    if (loginForm) loginForm.hidden = false;
+    if (verifyForm) verifyForm.hidden = true;
+    const codeInput = $('login-code'); if (codeInput) codeInput.value = '';
+    const pw = $('login-password'); if (pw) pw.value = '';
+  }
+
   async function handleLogin(e) {
     e.preventDefault();
     showAuthNotice('', '');
     const email = normalizeEmail($('login-email') ? $('login-email').value : '');
     const password = $('login-password') ? $('login-password').value : '';
     if (!email || !password) { showAuthNotice(t('fillRequired'), 'error'); return; }
+    const btn = $('login-submit-btn');
+    if (btn) btn.disabled = true;
     try {
       const data = await api('/api/auth/login', { method: 'POST', body: { email, password } });
-      currentUser = data.user;
-      updateAuthUI();
-      closeAuthModal();
-      announce(t('loginSuccess'));
+      if (data && data.status === 'code_required') {
+        showVerifyStep(data);
+        showAuthNotice(t('codeSentNotice', { email: data.maskedEmail || '' }), 'success');
+        announce(t('codeSentNotice', { email: data.maskedEmail || '' }));
+        return;
+      }
+      if (data && data.user) {
+        currentUser = data.user; updateAuthUI(); closeAuthModal(); announce(t('loginSuccess'));
+      }
     } catch (err) {
       showAuthNotice(err.message || t('invalidLogin'), 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function handleVerifyCode(e) {
+    e.preventDefault();
+    showAuthNotice('', '');
+    const code = ($('login-code') ? $('login-code').value : '').trim();
+    if (!pendingLoginChallenge || !pendingLoginChallenge.challengeId) {
+      showAuthNotice(t('codeExpired'), 'error');
+      showLoginStep();
+      return;
+    }
+    if (!code) { showAuthNotice(t('codeRequired'), 'error'); return; }
+    const btn = $('verify-code-btn');
+    if (btn) btn.disabled = true;
+    try {
+      const data = await api('/api/auth/verify-code', { method: 'POST', body: { challengeId: pendingLoginChallenge.challengeId, code } });
+      if (data && data.user) {
+        currentUser = data.user;
+        updateAuthUI();
+        closeAuthModal();
+        showLoginStep();
+        announce(t('loginSuccess'));
+      }
+    } catch (err) {
+      showAuthNotice(err.message || t('codeInvalid'), 'error');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -587,40 +653,31 @@
     announce(t('logoutSuccess'));
   }
 
-  const PROVIDER_LABELS = { google: 'Google', microsoft: 'Microsoft', facebook: 'Facebook', yahoo: 'Yahoo', apple: 'Apple' };
-  function providerLabel(p) {
-    const key = String(p || '').toLowerCase();
-    return PROVIDER_LABELS[key] || String(p || '');
-  }
+  const PROVIDER_LABELS = { google: 'Google' };
+  function providerLabel(p) { return PROVIDER_LABELS[String(p || '').toLowerCase()] || 'Google'; }
 
   async function handleProviderLogin(provider) {
     const p = String(provider || '').toLowerCase();
-    if (!p) return;
-    let enabled = false;
+    if (p !== 'google') { showAuthNotice(t('oauthNotConfigured'), 'error'); return; }
     try {
       const data = await api('/api/auth/providers', { method: 'GET' });
-      enabled = !!(data && data.providers && data.providers[p]);
+      if (data && data.providers && data.providers.google) {
+        window.location.assign('/api/auth/oauth/google/start');
+        return;
+      }
     } catch (e) {}
-    if (enabled) {
-      window.location.assign('/api/auth/oauth/' + encodeURIComponent(p) + '/start');
-      return;
-    }
-    showAuthNotice(t('oauthNotConfigured') + ' (' + providerLabel(p) + ')', 'error');
+    showAuthNotice(t('oauthNotConfigured') + ' (Google)', 'error');
   }
 
   function handleOAuthReturn() {
     const params = new URLSearchParams(window.location.search);
     const success = params.get('oauth');
     const error = params.get('oauth_error');
-    const provider = params.get('provider') || '';
+    const provider = params.get('provider') || 'google';
     if (!success && !error) return;
-    try {
-      window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
-    } catch (e) {}
+    try { window.history.replaceState({}, document.title, window.location.pathname + window.location.hash); } catch (e) {}
     if (success === 'success') {
-      refreshSession().then(() => {
-        announce(t('providerLoginSuccess', { provider: providerLabel(provider) }));
-      });
+      refreshSession().then(() => { announce(t('providerLoginSuccess', { provider: providerLabel(provider) })); });
       return;
     }
     if (error) {
@@ -644,7 +701,7 @@
     modal.hidden = false;
     document.body.classList.add('modal-open');
     showAuthNotice('', '');
-    // focus first field
+    showLoginStep();
     const email = $('login-email');
     if (email) email.focus();
   }
@@ -654,6 +711,7 @@
     modal.hidden = true;
     document.body.classList.remove('modal-open');
     showAuthNotice('', '');
+    showLoginStep();
     if (lastFocusBeforeModal && typeof lastFocusBeforeModal.focus === 'function') {
       lastFocusBeforeModal.focus();
     }
@@ -669,25 +727,29 @@
       const modal = $('auth-modal');
       if (e.key === 'Escape' && modal && !modal.hidden) { e.preventDefault(); closeAuthModal(); }
     });
-    // tabs
     qa('.auth-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         const target = tab.getAttribute('data-auth-tab');
-        qa('.auth-tab').forEach(t2 => { t2.classList.toggle('is-active', t2 === tab); t2.setAttribute('aria-selected', t2 === tab ? 'true' : 'false'); });
-        const loginPanel = $('auth-panel-login');
-        const regPanel = $('auth-panel-register');
+        qa('.auth-tab').forEach(t2 => { t2.classList.toggle('is-active', t2 === tab); t2.setAttribute('aria-selected', t2 === tab ? 'true' : 'false'); t2.tabIndex = t2===tab ? 0 : -1; });
+        const loginPanel = $('auth-login-panel') || $('auth-panel-login');
+        const regPanel = $('auth-register-panel') || $('auth-panel-register');
         if (loginPanel) loginPanel.hidden = target !== 'login';
         if (regPanel) regPanel.hidden = target !== 'register';
+        showAuthNotice('', '');
+        if (target === 'login') showLoginStep();
       });
     });
-    // provider buttons (demo notice)
     qa('.provider-btn').forEach(btn => {
-      btn.addEventListener('click', () => handleProviderLogin(btn.getAttribute('data-provider') || 'provider'));
+      btn.addEventListener('click', () => handleProviderLogin(btn.getAttribute('data-provider') || 'google'));
     });
     const loginForm = $('login-form');
     const regForm = $('register-form');
+    const verifyForm = $('verify-code-form');
     if (loginForm) loginForm.addEventListener('submit', handleLogin);
     if (regForm) regForm.addEventListener('submit', handleRegister);
+    if (verifyForm) verifyForm.addEventListener('submit', handleVerifyCode);
+    const backBtn = $('back-to-login-btn');
+    if (backBtn) backBtn.addEventListener('click', () => { showLoginStep(); showAuthNotice('', ''); $('login-email') && $('login-email').focus(); });
     const logoutBtn = $('btn-logout');
     if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
   }

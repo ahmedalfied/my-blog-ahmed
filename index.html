@@ -410,21 +410,12 @@
       <div class="modal-header">
         <div>
           <p class="eyebrow" data-i18n="accountEyebrow">الحساب</p>
-          <h2 id="auth-modal-title" class="modal-title" data-i18n="authTitle">تسجيل الدخول للنشر</h2>
+          <h2 id="auth-modal-title" class="modal-title" data-i18n="authTitle">تسجيل الدخول</h2>
         </div>
-        <button type="button" class="btn btn-small btn-secondary modal-close" id="auth-close" aria-label="إغلاق نافذة تسجيل الدخول" data-i18n="closeBtn" data-i18n-aria-label="closeAuthAria">إغلاق</button>
+        <button type="button" class="btn btn-small btn-secondary modal-close" id="auth-close" aria-label="إغلاق" data-i18n="closeBtn" data-i18n-aria-label="closeAuthAria">إغلاق</button>
       </div>
 
-      <p class="modal-lead" id="auth-modal-lead" data-i18n="authLead">استخدم حساب بريد إلكتروني وكلمة مرور. يتم الحفظ والمصادقة على الخادم (حقيقي).</p>
-
-      <div class="auth-provider-grid" aria-label="خيارات تسجيل الدخول عبر مزود" data-i18n-aria-label="providersLabel">
-        <button type="button" class="provider-btn" data-provider="google"><span class="provider-icon" aria-hidden="true">G</span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Google</span></button>
-        <button type="button" class="provider-btn" data-provider="facebook"><span class="provider-icon" aria-hidden="true">f</span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Facebook</span></button>
-        <button type="button" class="provider-btn" data-provider="microsoft"><span class="provider-icon" aria-hidden="true">M</span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Microsoft</span></button>
-        <button type="button" class="provider-btn" data-provider="yahoo"><span class="provider-icon" aria-hidden="true">Y</span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Yahoo</span></button>
-      </div>
-
-      <div class="auth-divider" aria-hidden="true"><span data-i18n="orText">ملاحظة</span></div>
+      <p class="modal-lead" id="auth-modal-lead" data-i18n="authLead">سجّل الدخول بالبريد الإلكتروني وكلمة المرور، ثم أدخل رمز التفعيل المرسل إلى حسابك.</p>
 
       <div class="auth-tabs" role="tablist" aria-label="طريقة تسجيل الدخول">
         <button type="button" class="auth-tab is-active" role="tab" aria-selected="true" aria-controls="auth-login-panel" id="auth-tab-login" data-auth-tab="login" data-i18n="loginTab">تسجيل الدخول</button>
@@ -442,7 +433,19 @@
             <input type="password" id="login-password" class="input-text" autocomplete="current-password" required aria-required="true">
           </div>
           <div class="form-actions">
-            <button type="submit" class="btn btn-primary" data-i18n="loginSubmit">دخول</button>
+            <button type="submit" class="btn btn-primary" id="login-submit-btn" data-i18n="loginSubmit">دخول</button>
+          </div>
+        </form>
+
+        <form id="verify-code-form" class="auth-form" novalidate hidden>
+          <p class="field-help" id="verify-code-hint" data-i18n="codeSentHint">تم إرسال رمز تفعيل إلى حسابك. أدخله أدناه لإكمال الدخول.</p>
+          <div class="form-row">
+            <label for="login-code" class="form-label" data-i18n="codeLabel">رمز التفعيل</label>
+            <input type="text" id="login-code" class="input-text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" dir="ltr" required aria-required="true" aria-describedby="verify-code-hint">
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="verify-code-btn" data-i18n="verifySubmit">تأكيد الدخول</button>
+            <button type="button" class="btn btn-secondary" id="back-to-login-btn" data-i18n="backToLogin">رجوع</button>
           </div>
         </form>
       </div>
@@ -469,7 +472,14 @@
       </div>
 
       <div id="auth-feedback" class="form-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
-      <p class="auth-note" data-i18n="authNote">ملاحظة: تسجيل الدخول عبر Google/Microsoft/Facebook/Yahoo يعمل بعد إعداد مفاتيح كل مزوّد. Apple يتطلب حساب مطوّر مدفوعاً. يمكنك دائماً استخدام البريد وكلمة المرور (يعمل عبر الخادم).</p>
+
+      <div class="auth-divider" aria-hidden="true"><span data-i18n="orText">أو</span></div>
+
+      <div class="auth-provider-grid" aria-label="تسجيل الدخول عبر Google" data-i18n-aria-label="providersLabel">
+        <button type="button" class="provider-btn" data-provider="google"><span class="provider-icon" aria-hidden="true">G</span><span class="provider-text"><span data-i18n="continueWith">المتابعة باستخدام</span> Google</span></button>
+      </div>
+
+      <p class="auth-note" data-i18n="authNote">يتم التحقق بخطوتين: كلمة المرور ثم رمز تفعيل يُرسل إلى حسابك. يمكن أيضاً الدخول عبر Google.</p>
     </div>
   </div>
 

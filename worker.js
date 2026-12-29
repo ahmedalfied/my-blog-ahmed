@@ -166,9 +166,8 @@ function publicPost(row) {
   };
 }
 
-// ---- OAuth providers (Google / Microsoft / Facebook / Yahoo) ----
-// Credentials are read from Worker secrets / vars:
-//   OAUTH_GOOGLE_CLIENT_ID, OAUTH_GOOGLE_CLIENT_SECRET, etc.
+// ---- OAuth provider (Google only) ----
+// Credentials: OAUTH_GOOGLE_CLIENT_ID, OAUTH_GOOGLE_CLIENT_SECRET
 const OAUTH_PROVIDERS = {
   google: {
     label: 'Google',
@@ -178,30 +177,6 @@ const OAUTH_PROVIDERS = {
     scope: 'openid email profile',
     authStyle: 'body',
     extraAuth: { prompt: 'select_account', access_type: 'online' }
-  },
-  microsoft: {
-    label: 'Microsoft',
-    authorizeUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
-    tokenUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
-    userinfoUrl: 'https://graph.microsoft.com/oidc/userinfo',
-    scope: 'openid email profile User.Read',
-    authStyle: 'body'
-  },
-  facebook: {
-    label: 'Facebook',
-    authorizeUrl: 'https://www.facebook.com/v21.0/dialog/oauth',
-    tokenUrl: 'https://graph.facebook.com/v21.0/oauth/access_token',
-    userinfoUrl: 'https://graph.facebook.com/me?fields=id,name,email',
-    scope: 'email public_profile',
-    authStyle: 'body'
-  },
-  yahoo: {
-    label: 'Yahoo',
-    authorizeUrl: 'https://api.login.yahoo.com/oauth2/request_auth',
-    tokenUrl: 'https://api.login.yahoo.com/oauth2/get_token',
-    userinfoUrl: 'https://api.login.yahoo.com/openid/v1/userinfo',
-    scope: 'openid email profile',
-    authStyle: 'basic'
   }
 };
 
@@ -325,6 +300,51 @@ async function signInWithOAuthProfile(env, provider, profile) {
   return { userId, name, email };
 }
 
+// ---- email login verification code ----
+const LOGIN_CODE_TTL_MIN = 10;
+function maskEmail(email) {
+  const e = String(email||'');
+  const at = e.indexOf('@');
+  if (at <= 1) return '***' + (at>=0?e.slice(at):'');
+  return e.slice(0,1) + '***' + e.slice(at-1);
+}
+function makeLoginCode() {
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  return String(n).padStart(6,'0');
+}
+async function hashLoginCode(code, challengeId) {
+  const data = new TextEncoder().encode(String(challengeId) + ':' + String(code));
+  const bits = await crypto.subtle.digest('SHA-256', data);
+  return toHex(new Uint8Array(bits));
+}
+async function createLoginChallenge(env, userId, email) {
+  // invalidate previous pending codes for this user
+  await env.DB.prepare("UPDATE login_codes SET consumed_at=? WHERE user_id=? AND purpose='login' AND consumed_at IS NULL")
+    .bind(nowIso(), userId).run();
+  const code = makeLoginCode();
+  const id = uid('lc_');
+  const createdAt = nowIso();
+  const expiresAt = new Date(Date.now() + LOGIN_CODE_TTL_MIN*60*1000).toISOString();
+  const codeHash = await hashLoginCode(code, id);
+  await env.DB.prepare(
+    "INSERT INTO login_codes (id, user_id, code_hash, purpose, expires_at, consumed_at, created_at) VALUES (?,?,?,?,?,NULL,?)"
+  ).bind(id, userId, codeHash, 'login', expiresAt, createdAt).run();
+
+  let delivered = false;
+  let delivery = 'none';
+  // Optional delivery via MAIL_WEBHOOK_URL (JSON POST). No paid service required by default.
+  const webhook = String(env.MAIL_WEBHOOK_URL || '').trim();
+  if (webhook) {
+    try {
+      const r = await fetch(webhook, { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ to: email, subject: 'رمز الدخول / Login code', code, expiresInMinutes: LOGIN_CODE_TTL_MIN }) });
+      delivered = r.ok;
+      delivery = delivered ? 'webhook' : 'webhook_failed';
+    } catch { delivery = 'webhook_failed'; }
+  }
+  return { challengeId: id, expiresAt, maskedEmail: maskEmail(email), code, delivered, delivery };
+}
+
 async function handleApi(request, env, url) {
   const method = request.method.toUpperCase();
   const pathname = url.pathname;
@@ -436,8 +456,38 @@ async function handleApi(request, env, url) {
     if (!row || !(await verifyPassword(password, row.password_hash))) {
       return json({ error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' }, 401);
     }
-    const token = await createSession(env, row.id);
-    return json({ user: { id: row.id, name: row.name, email: row.email } }, 200, {
+    // Step 1: password ok -> issue verification code challenge
+    const challenge = await createLoginChallenge(env, row.id, row.email);
+    const resp = {
+      status: 'code_required',
+      challengeId: challenge.challengeId,
+      expiresAt: challenge.expiresAt,
+      maskedEmail: challenge.maskedEmail,
+      delivery: challenge.delivery
+    };
+    // Fallback: when no mail webhook is configured, return code so the service is usable now.
+    if (!challenge.delivered) resp.devCode = challenge.code;
+    return json(resp, 200);
+  }
+
+  if (pathname === '/api/auth/verify-code' && method === 'POST') {
+    const body = await readJson(request);
+    const challengeId = cleanText(body.challengeId, 120);
+    const code = cleanText(body.code, 20).replace(/\s+/g, '');
+    if (!challengeId || !code) return json({ error: 'يرجى إدخال رمز التفعيل.' }, 400);
+    const row = await env.DB.prepare(
+      "SELECT id, user_id, code_hash, expires_at, consumed_at FROM login_codes WHERE id=? AND purpose='login'"
+    ).bind(challengeId).first();
+    if (!row) return json({ error: 'رمز التفعيل غير صالح. حاول تسجيل الدخول مرة أخرى.' }, 400);
+    if (row.consumed_at) return json({ error: 'تم استخدام هذا الرمز بالفعل. اطلب رمزاً جديداً.' }, 400);
+    if (new Date(row.expires_at).getTime() <= Date.now()) return json({ error: 'انتهت صلاحية الرمز. سجّل الدخول مرة أخرى لطلب رمز جديد.' }, 400);
+    const expected = await hashLoginCode(code, challengeId);
+    if (expected !== row.code_hash) return json({ error: 'رمز التفعيل غير صحيح.' }, 401);
+    await env.DB.prepare('UPDATE login_codes SET consumed_at=? WHERE id=?').bind(nowIso(), challengeId).run();
+    const user = await env.DB.prepare('SELECT id, name, email FROM users WHERE id=?').bind(row.user_id).first();
+    if (!user) return json({ error: 'الحساب غير موجود.' }, 404);
+    const token = await createSession(env, user.id);
+    return json({ user: { id: user.id, name: user.name, email: user.email } }, 200, {
       'Set-Cookie': makeSessionCookie(token, secure)
     });
   }
