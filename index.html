@@ -181,12 +181,28 @@
         </p>
       </section>
 
-      <section class="section section-form" id="add-content" aria-labelledby="add-heading">
+      <section class="section moderation-section" id="moderation-section" aria-labelledby="moderation-heading" hidden>
+        <div class="section-header">
+          <div>
+            <p class="eyebrow" data-i18n="moderationEyebrow">للمدير</p>
+            <h2 id="moderation-heading" data-i18n="moderationTitle">مراجعة المنشورات</h2>
+            <p class="section-lead" id="moderation-lead" data-i18n="moderationLead">منشورات بانتظار موافقة المدير قبل ظهورها للعامة.</p>
+          </div>
+          <div class="moderation-head-actions">
+            <p class="muted" id="moderation-count" aria-live="polite"></p>
+            <button type="button" class="btn btn-secondary btn-small" id="moderation-refresh" data-i18n="moderationRefresh">تحديث القائمة</button>
+          </div>
+        </div>
+        <p id="moderation-status" class="form-status" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div id="moderation-list" class="moderation-list" aria-label="قائمة المنشورات بانتظار المراجعة"></div>
+      </section>
+
+            <section class="section section-form" id="add-content" aria-labelledby="add-heading">
         <div class="section-header">
           <div>
             <p class="eyebrow" data-i18n="addEyebrow">إضافة جديدة</p>
             <h2 id="add-heading" data-i18n="addTitle">أضف عنصراً إلى المدونة</h2>
-            <p class="section-lead" data-i18n="addLead">اختر نوع العنصر واملأ البيانات. يجب تسجيل الدخول أولاً للنشر.</p>
+            <p class="section-lead" data-i18n="addLead">اختر نوع العنصر واملأ البيانات. يجب تسجيل الدخول أولاً للنشر. تُراجع المنشورات قبل ظهورها للعامة.</p>
           </div>
         </div>
 

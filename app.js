@@ -125,7 +125,7 @@
       prayerError:'تعذر جلب مواقيت الصلاة الآن. تحقق من الاتصال أو إذن الموقع.', nextPrayer:'الصلاة القادمة: ', cachedTimes:'يتم عرض آخر مواقيت محفوظة مؤقتاً.',
       invalidLogin:'البريد الإلكتروني أو كلمة المرور غير صحيحة.', emailExists:'يوجد حساب بهذا البريد الإلكتروني بالفعل.', passwordShort:'كلمة المرور يجب أن تكون 6 أحرف على الأقل.', fillRequired:'يرجى تعبئة جميع الحقول المطلوبة بشكل صحيح.',
       loginSuccess:'تم تسجيل الدخول بنجاح.', registerSuccess:'تم إنشاء الحساب وتسجيل الدخول بنجاح.', logoutSuccess:'تم تسجيل الخروج.', providerLinked:'تم تسجيل الدخول عبر: ', mustLogin:'يجب تسجيل الدخول أولاً لنشر محتوى. اضغط زر تسجيل الدخول بالأعلى.',
-      publishSuccess:'تم نشر العنصر وحفظه على الخادم.', titleRequired:'يرجى كتابة عنوان للعنصر.', descRequired:'يرجى كتابة وصف أو نص للعنصر.', urlRequired:'يرجى إدخال رابط مناسب لهذا النوع من العناصر.', urlInvalid:'الرابط غير صالح. تأكد أنه يبدأ بـ https:// أو http://', altRequired:'يرجى كتابة نص بديل للصورة (مهم لإتاحة الوصول).',
+      publishSuccess:'تم نشر العنصر وحفظه على الخادم.', publishPending:'تم إرسال العنصر وهو بانتظار موافقة المدير قبل ظهوره للعامة.', pendingBadge:'بانتظار الموافقة', pendingNote:'هذا العنصر بانتظار موافقة المدير ولن يظهر للعامة بعد.', moderationTitle:'مراجعة المنشورات', moderationLead:'منشورات بانتظار موافقة المدير قبل ظهورها للعامة.', moderationEmpty:'لا توجد منشورات بانتظار الموافقة.', moderationApprove:'موافقة ونشر', moderationReject:'رفض وحذف', moderationApproved:'تمت الموافقة على المنشور ونُشر.', moderationRejected:'تم رفض المنشور وحذفه.', moderationRefresh:'تحديث القائمة', moderationCount:'{n} بانتظار المراجعة', moderationForAdmins:'هذه اللوحة تظهر للمدير فقط.',  titleRequired:'يرجى كتابة عنوان للعنصر.', descRequired:'يرجى كتابة وصف أو نص للعنصر.', urlRequired:'يرجى إدخال رابط مناسب لهذا النوع من العناصر.', urlInvalid:'الرابط غير صالح. تأكد أنه يبدأ بـ https:// أو http://', altRequired:'يرجى كتابة نص بديل للصورة (مهم لإتاحة الوصول).',
       deleteConfirm:'هل تريد حذف العنصر: "{name}"؟', postDeleted:'تم حذف العنصر: ', postAdded:'تمت إضافة العنصر: ', shownItems:'عدد العناصر المعروضة الآن: {n}', deleteBtn:'حذف', deleteAria:'حذف العنصر: {title}', untitled:'بدون عنوان', byAuthor:'بواسطة: ', publishedAt:'تاريخ النشر: ',
       openLink:'فتح الرابط', openVideo:'فتح الفيديو', openImage:'فتح الصورة', openFile:'فتح الملف/الرابط', openRef:'فتح المرجع', openRelated:'فتح الرابط المرتبط', opensNewTab:' (يفتح في تبويب جديد)',
       noImageUrl:'لا يوجد رابط صورة.', imgLoadError:'تعذر تحميل الصورة. تحقق من الرابط.', itemsCount:'عرض {shown} من أصل {total} عنصر', oneItem:'عرض عنصر واحد من أصل عنصر واحد', settingsSaved:'تم حفظ الإعدادات.', settingsReset:'تمت إعادة ضبط الإعدادات.',
@@ -205,7 +205,7 @@
       prayerError:'Could not load prayer times right now. Check connection or location permission.', nextPrayer:'Next prayer: ', cachedTimes:'Showing last saved prayer times temporarily.',
       invalidLogin:'Incorrect email or password.', emailExists:'An account with this email already exists.', passwordShort:'Password must be at least 6 characters.', fillRequired:'Please fill all required fields correctly.',
       loginSuccess:'Signed in successfully.', registerSuccess:'Account created and signed in successfully.', logoutSuccess:'Signed out.', providerLinked:'Signed in via: ', mustLogin:'You must sign in first to publish content. Use the sign-in button above.',
-      publishSuccess:'Item published and saved on the server.', titleRequired:'Please enter a title.', descRequired:'Please enter a description/text.', urlRequired:'Please enter a valid URL for this item type.', urlInvalid:'Invalid URL. Make sure it starts with https:// or http://', altRequired:'Please provide image alt text (important for accessibility).',
+      publishSuccess:'Item published and saved on the server.', publishPending:'Your item was submitted and is waiting for admin approval before it becomes public.', pendingBadge:'Pending approval', pendingNote:'This item is waiting for admin approval and is not public yet.', moderationTitle:'Post moderation', moderationLead:'Submissions waiting for admin approval before they appear publicly.', moderationEmpty:'No posts are waiting for approval.', moderationApprove:'Approve & publish', moderationReject:'Reject & delete', moderationApproved:'Post approved and published.', moderationRejected:'Post rejected and deleted.', moderationRefresh:'Refresh list', moderationCount:'{n} pending review', moderationForAdmins:'This panel is visible to admins only.',  titleRequired:'Please enter a title.', descRequired:'Please enter a description/text.', urlRequired:'Please enter a valid URL for this item type.', urlInvalid:'Invalid URL. Make sure it starts with https:// or http://', altRequired:'Please provide image alt text (important for accessibility).',
       deleteConfirm:'Delete item: "{name}"?', postDeleted:'Item deleted: ', postAdded:'Item added: ', shownItems:'Items shown now: {n}', deleteBtn:'Delete', deleteAria:'Delete item: {title}', untitled:'Untitled', byAuthor:'By: ', publishedAt:'Published: ',
       openLink:'Open link', openVideo:'Open video', openImage:'Open image', openFile:'Open file/link', openRef:'Open reference', openRelated:'Open related link', opensNewTab:' (opens in a new tab)',
       noImageUrl:'No image URL.', imgLoadError:'Could not load image. Check the URL.', itemsCount:'Showing {shown} of {total} items', oneItem:'Showing 1 of 1 item', settingsSaved:'Settings saved.', settingsReset:'Settings reset.',
@@ -869,6 +869,7 @@
       card.className = 'content-card card';
       card.setAttribute('data-id', item.id);
       card.setAttribute('data-type', item.type);
+      card.classList.toggle('is-pending', item.status === 'pending');
 
       const safeTitle = escapeHtml(item.title || t('untitled'));
       const safeDesc = escapeHtml(item.description || '').replace(/\n/g, '<br>');
@@ -1089,6 +1090,8 @@
     updateFormForType();
     refreshSession().finally(() => { /* auth UI already updated */ });
     handleOAuthReturn();
+    const modList = $('moderation-list'); if (modList) modList.addEventListener('click', handleModerationClick);
+    const modRefresh = $('moderation-refresh'); if (modRefresh) modRefresh.addEventListener('click', () => loadModeration());
     loadPosts();
     // Load cached prayer first for quick paint
     const cachedPrayer = loadPrayerCache();

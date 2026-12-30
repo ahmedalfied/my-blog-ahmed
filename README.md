@@ -11,6 +11,7 @@
 - التحقق بخطوتين عند الدخول بالبريد وكلمة المرور: كلمة المرور ثم **رمز تفعيل من 6 أرقام** (صالح 10 دقائق).
 - الدخول عبر **Google** (OAuth 2.0) — مفعّل على النسخة المنشورة ومدعوم محليًا في `server.js`.
 - نشر أنواع متعددة: مقال، صورة، فيديو، رابط، شرح.
+- **مراجعة قبل النشر:** منشورات الزوار تُحفظ بحالة «بانتظار الموافقة» ولا تظهر للعامة إلا بعد موافقة المدير. منشورات المدير تُنشر مباشرة.
 - حفظ المحتوى في قاعدة بيانات (D1 على Cloudflare، أو SQLite محلياً).
 - واجهة داكنة، تبديل لغة، تخصيص ألوان/تخطيط، ورسائل واضحة لقارئ الشاشة.
 - بطاقات الطقس والصلاة وتاريخ/وقت.
@@ -75,8 +76,18 @@ npx wrangler deploy
 - `GET /api/auth/oauth/google/start` — بدء تسجيل الدخول عبر Google
 - `GET /api/auth/oauth/google/callback` — عودة Google (تُنشئ الجلسة)
 - `GET /api/posts`
-- `POST /api/posts` (يتطلب تسجيل الدخول)
-- `DELETE /api/posts/:id` (يتطلب تسجيل الدخول)
+- `POST /api/posts` (يتطلب تسجيل الدخول) — ينشر المنشور بحالة `pending` للمستخدم العادي و`approved` للمدير
+- `DELETE /api/posts/:id` (يتطلب تسجيل الدخول — صاحب العنصر أو المدير)
+- `GET /api/moderation/posts?status=pending` (للمدير)
+- `POST /api/moderation/posts/:id/approve` (للمدير)
+- `POST /api/moderation/posts/:id/reject` (للمدير)
+
+### تحديد المدير
+أضف البريد الإلكتروني للمدير (أو أكثر، مفصولة بفواصل) في `.dev.vars` / متغيرات البيئة:
+```
+ADMIN_EMAILS=you@example.com
+```
+على Cloudflare (Worker): أضف نفس المتغير كـ Secret/Variable باسم `ADMIN_EMAILS`.
 - `GET /api/health`
 
 ## تسجيل الدخول عبر Google

@@ -23,6 +23,8 @@ const ROOT = __dirname;
 const DB_PATH = path.join(ROOT, 'data.db');
 const SESSION_DAYS = 14;
 const LOGIN_CODE_TTL_MIN = 10;
+const ADMIN_EMAILS = new Set(String(process.env.ADMIN_EMAILS || process.env.BLOG_ADMIN_EMAILS || '').split(',').map(v => normalizeEmail(v)).filter(Boolean));
+function isAdmin(user) { return !!(user && user.email && ADMIN_EMAILS.has(normalizeEmail(user.email))); }
 
 function loadLocalEnvFile(fileName) {
   try {
@@ -225,6 +227,7 @@ CREATE TABLE IF NOT EXISTS posts (
   alt TEXT,
   author_name TEXT,
   owner_id TEXT,
+  status TEXT NOT NULL DEFAULT 'approved',
   created_at TEXT NOT NULL,
   FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE SET NULL
 );
@@ -249,6 +252,9 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_oauth_accounts_user_id ON oauth_accounts(user_id);
 CREATE INDEX IF NOT EXISTS idx_login_codes_user ON login_codes(user_id, purpose, created_at DESC);
 `);
+try { db.exec("ALTER TABLE posts ADD COLUMN status TEXT NOT NULL DEFAULT 'approved'"); } catch (e) { /* column already exists */ }
+db.exec("UPDATE posts SET status = 'approved' WHERE status IS NULL OR status = ''");
+db.exec("CREATE INDEX IF NOT EXISTS idx_posts_status_created ON posts(status, created_at DESC);");
 
 const stmtFindUserByEmail = db.prepare('SELECT id, name, email, password_hash, created_at FROM users WHERE email = ?');
 const stmtFindUserById = db.prepare('SELECT id, name, email, created_at FROM users WHERE id = ?');
@@ -261,17 +267,33 @@ const stmtFindSession = db.prepare(`
 `);
 const stmtDeleteSession = db.prepare('DELETE FROM sessions WHERE token = ?');
 const stmtDeleteExpiredSessions = db.prepare('DELETE FROM sessions WHERE expires_at <= ?');
-const stmtListPosts = db.prepare(`
-  SELECT p.id, p.type, p.title, p.description, p.url, p.alt, p.author_name, p.owner_id, p.created_at,
+const stmtListPublicPosts = db.prepare(`
+  SELECT p.id, p.type, p.title, p.description, p.url, p.alt, p.author_name, p.owner_id, p.status, p.created_at,
          u.name AS owner_name
   FROM posts p LEFT JOIN users u ON u.id = p.owner_id
+  WHERE p.status = 'approved'
   ORDER BY datetime(p.created_at) DESC, p.rowid DESC
 `);
-const stmtGetPost = db.prepare('SELECT id, owner_id FROM posts WHERE id = ?');
-const stmtCreatePost = db.prepare(`
-  INSERT INTO posts (id, type, title, description, url, alt, author_name, owner_id, created_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+const stmtListOwnerPendingPosts = db.prepare(`
+  SELECT p.id, p.type, p.title, p.description, p.url, p.alt, p.author_name, p.owner_id, p.status, p.created_at,
+         u.name AS owner_name
+  FROM posts p LEFT JOIN users u ON u.id = p.owner_id
+  WHERE p.owner_id = ? AND p.status = 'pending'
+  ORDER BY datetime(p.created_at) DESC, p.rowid DESC
 `);
+const stmtListModerationPosts = db.prepare(`
+  SELECT p.id, p.type, p.title, p.description, p.url, p.alt, p.author_name, p.owner_id, p.status, p.created_at,
+         u.name AS owner_name, u.email AS owner_email
+  FROM posts p LEFT JOIN users u ON u.id = p.owner_id
+  WHERE p.status = ?
+  ORDER BY datetime(p.created_at) DESC, p.rowid DESC
+`);
+const stmtGetPost = db.prepare('SELECT id, owner_id, status FROM posts WHERE id = ?');
+const stmtCreatePost = db.prepare(`
+  INSERT INTO posts (id, type, title, description, url, alt, author_name, owner_id, status, created_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`);
+const stmtApprovePost = db.prepare("UPDATE posts SET status = 'approved' WHERE id = ?");
 const stmtDeletePost = db.prepare('DELETE FROM posts WHERE id = ?');
 const stmtCountPosts = db.prepare('SELECT COUNT(*) AS c FROM posts');
 const stmtFindOAuthAccount = db.prepare('SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?');
@@ -308,7 +330,9 @@ function createSession(userId) {
 }
 
 function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email };
+  const u = { id: user.id, name: user.name, email: user.email };
+  if (isAdmin(user)) u.isAdmin = true;
+  return u;
 }
 
 // ---------------------------
@@ -439,8 +463,8 @@ async function createLoginChallenge(userId, email) {
   return { challengeId: id, expiresAt, maskedEmail: maskEmail(email), code, delivered, delivery };
 }
 
-function publicPost(row) {
-  return {
+function publicPost(row, opts = {}) {
+  const out = {
     id: row.id,
     type: row.type,
     title: row.title,
@@ -450,8 +474,11 @@ function publicPost(row) {
     author: row.author_name || row.owner_name || '',
     ownerId: row.owner_id || null,
     ownerName: row.owner_name || '',
+    status: row.status || 'approved',
     createdAt: row.created_at
   };
+  if (opts.includeOwnerEmail && row.owner_email) out.ownerEmail = row.owner_email;
+  return out;
 }
 
 function seedPostsIfEmpty() {
@@ -464,7 +491,7 @@ function seedPostsIfEmpty() {
     { type:'link', title:'مستودع المشروع على GitHub (بعد الربط)', description:'بعد رفع المشروع إلى GitHub سيظهر هنا رابط المستودع. يمكنك تعديل هذا العنصر أو حذفه.', url:'https://github.com/', alt:'', author_name:'المدير' }
   ];
   for (const p of samples) {
-    stmtCreatePost.run(uid('post_'), p.type, p.title, p.description, p.url, p.alt, p.author_name, null, now);
+    stmtCreatePost.run(uid('post_'), p.type, p.title, p.description, p.url, p.alt, p.author_name, null, 'approved', now);
   }
 }
 seedPostsIfEmpty();
@@ -562,7 +589,7 @@ async function handleApi(req, res, url) {
     const id = uid('usr_');
     stmtCreateUser.run(id, name, email, hashPassword(password), nowIso());
     const token = createSession(id);
-    return sendJson(res, 201, { user: { id, name, email } }, { 'Set-Cookie': makeSessionCookie(token, secure) });
+    return sendJson(res, 201, { user: publicUser({ id, name, email }) }, { 'Set-Cookie': makeSessionCookie(token, secure) });
   }
 
   if (pathname === '/api/auth/login' && method === 'POST') {
@@ -615,13 +642,21 @@ async function handleApi(req, res, url) {
   }
 
   if (pathname === '/api/auth/me' && method === 'GET') {
-    return sendJson(res, 200, { user: auth ? auth.user : null });
+    return sendJson(res, 200, { user: auth ? publicUser(auth.user) : null });
   }
 
   // Posts
   if (pathname === '/api/posts' && method === 'GET') {
-    const rows = stmtListPosts.all();
-    return sendJson(res, 200, { items: rows.map(publicPost) });
+    const rows = stmtListPublicPosts.all();
+    const items = rows.map(r => publicPost(r));
+    if (auth && auth.user) {
+      const mine = stmtListOwnerPendingPosts.all(auth.user.id);
+      for (const row of mine) {
+        if (!items.some(p => p.id === row.id)) items.push(publicPost(row));
+      }
+      items.sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    }
+    return sendJson(res, 200, { items });
   }
 
   if (pathname === '/api/posts' && method === 'POST') {
@@ -648,14 +683,42 @@ async function handleApi(req, res, url) {
       return sendJson(res, 400, { error: 'يرجى كتابة نص بديل للصورة (مهم لإتاحة الوصول).' });
     }
 
+    const status = isAdmin(auth.user) ? 'approved' : 'pending';
     const id = uid('post_');
     const createdAt = nowIso();
-    stmtCreatePost.run(id, type, title, description, urlValue, alt, authorName, auth.user.id, createdAt);
+    stmtCreatePost.run(id, type, title, description, urlValue, alt, authorName, auth.user.id, status, createdAt);
     const row = {
       id, type, title, description, url: urlValue, alt, author_name: authorName,
-      owner_id: auth.user.id, created_at: createdAt, owner_name: auth.user.name
+      owner_id: auth.user.id, status, created_at: createdAt, owner_name: auth.user.name
     };
-    return sendJson(res, 201, { item: publicPost(row) });
+    return sendJson(res, 201, { item: publicPost(row), status });
+  }
+
+  // Moderation (admin only)
+  if (pathname === '/api/moderation/posts' && method === 'GET') {
+    if (!auth) return sendJson(res, 401, { error: 'يجب تسجيل الدخول أولاً.' });
+    if (!isAdmin(auth.user)) return sendJson(res, 403, { error: 'هذه الصفحة مخصّصة للمدير فقط.' });
+    const statusQ = cleanText(url.searchParams.get('status') || 'pending', 20).toLowerCase();
+    const allowedS = new Set(['pending', 'approved']);
+    const safeStatus = allowedS.has(statusQ) ? statusQ : 'pending';
+    const rows = stmtListModerationPosts.all(safeStatus);
+    return sendJson(res, 200, { items: rows.map(r => publicPost(r, { includeOwnerEmail: true })) });
+  }
+
+  const approveMatch = pathname.match(/^\/api\/moderation\/posts\/([A-Za-z0-9_\-]+)\/(approve|reject)$/);
+  if (approveMatch && method === 'POST') {
+    if (!auth) return sendJson(res, 401, { error: 'يجب تسجيل الدخول أولاً.' });
+    if (!isAdmin(auth.user)) return sendJson(res, 403, { error: 'هذه الصفحة مخصّصة للمدير فقط.' });
+    const postId = approveMatch[1];
+    const action = approveMatch[2];
+    const post = stmtGetPost.get(postId);
+    if (!post) return sendJson(res, 404, { error: 'العنصر غير موجود.' });
+    if (action === 'approve') {
+      stmtApprovePost.run(postId);
+      return sendJson(res, 200, { ok: true, status: 'approved' });
+    }
+    stmtDeletePost.run(postId);
+    return sendJson(res, 200, { ok: true, status: 'rejected' });
   }
 
   const postMatch = pathname.match(/^\/api\/posts\/([A-Za-z0-9_\-]+)$/);
@@ -664,8 +727,12 @@ async function handleApi(req, res, url) {
     const postId = postMatch[1];
     const post = stmtGetPost.get(postId);
     if (!post) return sendJson(res, 404, { error: 'العنصر غير موجود.' });
-    if (post.owner_id && post.owner_id !== auth.user.id) {
+    const admin = isAdmin(auth.user);
+    if (!admin && post.owner_id && post.owner_id !== auth.user.id) {
       return sendJson(res, 403, { error: 'لا يمكنك حذف عنصر لا يملكه حسابك.' });
+    }
+    if (!admin && !post.owner_id) {
+      return sendJson(res, 403, { error: 'لا يمكنك حذف هذا العنصر.' });
     }
     stmtDeletePost.run(postId);
     return sendJson(res, 200, { ok: true });

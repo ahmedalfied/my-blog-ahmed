@@ -10,3 +10,6 @@ binding = "ASSETS"
 binding = "DB"
 database_name = "my-blog"
 database_id = "e6a229a2-03ef-40f9-9fbb-4e35601e634f"
+
+[vars]
+ADMIN_EMAILS = "ahmedalfied@gmail.com"

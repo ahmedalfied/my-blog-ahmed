@@ -151,8 +151,20 @@ async function createSession(env, userId) {
   return token;
 }
 
-function publicPost(row) {
-  return {
+function parseAdminEmails(env) {
+  return new Set(String((env && (env.ADMIN_EMAILS || env.BLOG_ADMIN_EMAILS)) || '').split(',').map(v => normalizeEmail(v)).filter(Boolean));
+}
+function isAdmin(user, env) {
+  const set = parseAdminEmails(env);
+  return !!(user && user.email && set.has(normalizeEmail(user.email)));
+}
+function publicUser(user, env) {
+  const u = { id: user.id, name: user.name, email: user.email };
+  if (isAdmin(user, env)) u.isAdmin = true;
+  return u;
+}
+function publicPost(row, opts = {}) {
+  const out = {
     id: row.id,
     type: row.type,
     title: row.title,
@@ -162,8 +174,11 @@ function publicPost(row) {
     author: row.author_name || row.owner_name || '',
     ownerId: row.owner_id || null,
     ownerName: row.owner_name || '',
+    status: row.status || 'approved',
     createdAt: row.created_at
   };
+  if (opts.includeOwnerEmail && row.owner_email) out.ownerEmail = row.owner_email;
+  return out;
 }
 
 // ---- OAuth provider (Google only) ----
@@ -442,7 +457,7 @@ async function handleApi(request, env, url) {
       'INSERT INTO users (id, name, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)'
     ).bind(id, name, email, await hashPassword(password), nowIso()).run();
     const token = await createSession(env, id);
-    return json({ user: { id, name, email } }, 201, { 'Set-Cookie': makeSessionCookie(token, secure) });
+    return json({ user: publicUser({ id, name, email }, env) }, 201, { 'Set-Cookie': makeSessionCookie(token, secure) });
   }
 
   if (pathname === '/api/auth/login' && method === 'POST') {
@@ -487,7 +502,7 @@ async function handleApi(request, env, url) {
     const user = await env.DB.prepare('SELECT id, name, email FROM users WHERE id=?').bind(row.user_id).first();
     if (!user) return json({ error: 'الحساب غير موجود.' }, 404);
     const token = await createSession(env, user.id);
-    return json({ user: { id: user.id, name: user.name, email: user.email } }, 200, {
+    return json({ user: publicUser({ id: user.id, name: user.name, email: user.email }, env) }, 200, {
       'Set-Cookie': makeSessionCookie(token, secure)
     });
   }
@@ -500,56 +515,105 @@ async function handleApi(request, env, url) {
   }
 
   if (pathname === '/api/auth/me' && method === 'GET') {
-    return json({ user: auth ? auth.user : null });
+    return json({ user: auth ? publicUser(auth.user, env) : null });
   }
 
   // ---- Posts ----
   if (pathname === '/api/posts' && method === 'GET') {
     const { results } = await env.DB.prepare(
       `SELECT p.id, p.type, p.title, p.description, p.url, p.alt, p.author_name,
-              p.owner_id, p.created_at, u.name AS owner_name
+              p.owner_id, p.status, p.created_at, u.name AS owner_name
        FROM posts p LEFT JOIN users u ON u.id = p.owner_id
+       WHERE p.status = 'approved'
        ORDER BY datetime(p.created_at) DESC, p.rowid DESC`
     ).all();
-    return json({ items: (results || []).map(publicPost) });
+    const items = (results || []).map(r => publicPost(r));
+    if (auth && auth.user) {
+      const mine = await env.DB.prepare(
+        `SELECT p.id, p.type, p.title, p.description, p.url, p.alt, p.author_name,
+                p.owner_id, p.status, p.created_at, u.name AS owner_name
+         FROM posts p LEFT JOIN users u ON u.id = p.owner_id
+         WHERE p.owner_id = ? AND p.status = 'pending'
+         ORDER BY datetime(p.created_at) DESC, p.rowid DESC`
+      ).bind(auth.user.id).all();
+      for (const row of (mine.results || [])) {
+        if (!items.some(p => p.id === row.id)) items.push(publicPost(row));
+      }
+      items.sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    }
+    return json({ items });
   }
 
   if (pathname === '/api/posts' && method === 'POST') {
-    if (!auth) return json({ error: 'يجب تسجيل الدخول أولاً لنشر المحتوى.' }, 401);
+    if (!auth) return json({ error: '??? ????? ?????? ????? ???? ???????.' }, 401);
     const body = await readJson(request);
     const type = cleanText(body.type, 20).toLowerCase();
     const allowed = new Set(['article', 'image', 'video', 'link', 'guide']);
-    if (!allowed.has(type)) return json({ error: 'نوع المحتوى غير صالح.' }, 400);
+    if (!allowed.has(type)) return json({ error: '??? ??????? ??? ????.' }, 400);
     const title = cleanText(body.title, 160);
     const description = cleanText(body.description, 10000);
     const urlValue = safeHttpUrl(body.url);
     const alt = cleanText(body.alt, 300);
     const authorName = cleanText(body.author, 80) || auth.user.name;
 
-    if (!title) return json({ error: 'يرجى كتابة عنوان للعنصر.' }, 400);
-    if (!description) return json({ error: 'يرجى كتابة وصف أو نص للعنصر.' }, 400);
+    if (!title) return json({ error: '???? ????? ????? ??????.' }, 400);
+    if (!description) return json({ error: '???? ????? ??? ?? ?? ??????.' }, 400);
     if ((type === 'image' || type === 'video' || type === 'link') && !urlValue) {
-      return json({ error: 'يرجى إدخال رابط مناسب لهذا النوع من العناصر.' }, 400);
+      return json({ error: '???? ????? ???? ????? ???? ????? ?? ???????.' }, 400);
     }
     if (cleanText(body.url, 2000) && !urlValue) {
-      return json({ error: 'الرابط غير صالح. استخدم http:// أو https:// فقط.' }, 400);
+      return json({ error: '?????? ??? ????. ?????? http:// ?? https:// ???.' }, 400);
     }
     if (type === 'image' && !alt) {
-      return json({ error: 'يرجى كتابة نص بديل للصورة (مهم لإتاحة الوصول).' }, 400);
+      return json({ error: '???? ????? ?? ???? ?????? (??? ?????? ??????).' }, 400);
     }
 
+    const status = isAdmin(auth.user, env) ? 'approved' : 'pending';
     const id = uid('post_');
     const createdAt = nowIso();
     await env.DB.prepare(
-      `INSERT INTO posts (id, type, title, description, url, alt, author_name, owner_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(id, type, title, description, urlValue, alt, authorName, auth.user.id, createdAt).run();
+      `INSERT INTO posts (id, type, title, description, url, alt, author_name, owner_id, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, type, title, description, urlValue, alt, authorName, auth.user.id, status, createdAt).run();
     return json({
       item: publicPost({
         id, type, title, description, url: urlValue, alt, author_name: authorName,
-        owner_id: auth.user.id, created_at: createdAt, owner_name: auth.user.name
-      })
+        owner_id: auth.user.id, status, created_at: createdAt, owner_name: auth.user.name
+      }),
+      status
     }, 201);
+  }
+
+  // ---- Moderation (admin only) ----
+  if (pathname === '/api/moderation/posts' && method === 'GET') {
+    if (!auth) return json({ error: '??? ????? ?????? ?????.' }, 401);
+    if (!isAdmin(auth.user, env)) return json({ error: '??? ?????? ?????? ?????? ???.' }, 403);
+    const statusQ = cleanText(url.searchParams.get('status') || 'pending', 20).toLowerCase();
+    const safeStatus = (statusQ === 'approved' || statusQ === 'pending') ? statusQ : 'pending';
+    const { results } = await env.DB.prepare(
+      `SELECT p.id, p.type, p.title, p.description, p.url, p.alt, p.author_name,
+              p.owner_id, p.status, p.created_at, u.name AS owner_name, u.email AS owner_email
+       FROM posts p LEFT JOIN users u ON u.id = p.owner_id
+       WHERE p.status = ?
+       ORDER BY datetime(p.created_at) DESC, p.rowid DESC`
+    ).bind(safeStatus).all();
+    return json({ items: (results || []).map(r => publicPost(r, { includeOwnerEmail: true })) });
+  }
+
+  const approveMatch = pathname.match(/^\/api\/moderation\/posts\/([A-Za-z0-9_\-]+)\/(approve|reject)$/);
+  if (approveMatch && method === 'POST') {
+    if (!auth) return json({ error: '??? ????? ?????? ?????.' }, 401);
+    if (!isAdmin(auth.user, env)) return json({ error: '??? ?????? ?????? ?????? ???.' }, 403);
+    const postId = approveMatch[1];
+    const action = approveMatch[2];
+    const post = await env.DB.prepare('SELECT id, owner_id, status FROM posts WHERE id = ?').bind(postId).first();
+    if (!post) return json({ error: '?????? ??? ?????.' }, 404);
+    if (action === 'approve') {
+      await env.DB.prepare("UPDATE posts SET status = 'approved' WHERE id = ?").bind(postId).run();
+      return json({ ok: true, status: 'approved' });
+    }
+    await env.DB.prepare('DELETE FROM posts WHERE id = ?').bind(postId).run();
+    return json({ ok: true, status: 'rejected' });
   }
 
   const postMatch = pathname.match(/^\/api\/posts\/([A-Za-z0-9_\-]+)$/);
